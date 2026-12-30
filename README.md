@@ -1,5 +1,7 @@
 # Garmin MIP Face
 
+For pixel checks, open the [native-resolution simulator](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=off) at 100% browser zoom. The scaled desktop can make thin lines look uneven.
+
 Run Docker Desktop in Linux container mode, then from the repository root run
 
 ```powershell

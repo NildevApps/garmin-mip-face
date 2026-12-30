@@ -5,6 +5,12 @@ for i in {1..50}; do xdpyinfo >/dev/null 2>&1 && break; sleep .2; done
 xdpyinfo >/dev/null
 # Don't intercept input for the default KDE file manager shortcut.
 python3 /usr/local/bin/configure-openbox
+# The home volume survives rebuilds. Respect existing user stylesheets.
+mkdir -p "$HOME/.config/gtk-3.0"
+css="$HOME/.config/gtk-3.0/gtk.css"
+if [[ ! -e "$css" && ! -L "$css" ]]; then
+    ln -s /workspace/infra/gtk.css "$css"
+fi
 openbox &
 x11vnc -localhost -display :99 -forever -shared -nopw -rfbport 5900 &
 xterm -geometry 88x18+10+10 -title "Garmin development" -e bash -c 'ciq start; exec bash' &

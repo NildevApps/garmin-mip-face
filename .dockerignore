@@ -1,0 +1,6 @@
+*
+!infra/
+!infra/Dockerfile
+!infra/desktop
+!infra/ciq
+!infra/configure-openbox

@@ -1,0 +1,65 @@
+#!/bin/bash
+set -euo pipefail
+root="$HOME/.Garmin/ConnectIQ"
+mkdir -p "$root/Sdks"
+exec > >(tee -a "$HOME/ciq.log") 2>&1
+manager() {
+    if [[ ! -f "$HOME/manager/bin/sdkmanager" ]]; then
+        echo "Downloading Garmin SDK Manager"
+        curl -fsSL --retry 3 https://developer.garmin.com/downloads/connect-iq/sdk-manager/connectiq-sdk-manager-linux.zip -o /tmp/manager.zip
+        unzip -oq /tmp/manager.zip -d "$HOME/manager"
+        chmod +x "$HOME/manager/bin/sdkmanager"
+    fi
+    cd "$HOME/manager"
+    exec ./bin/sdkmanager
+}
+ready() {
+    [[ -s "$root/current-sdk.cfg" ]] || return 1
+    sdk=$(cat "$root/current-sdk.cfg")
+    [[ -x "$sdk/bin/monkeyc" ]] || return 1
+    for path in "$root"/Devices/instinct3*; do
+        [[ -s "$path/compiler.json" ]] || continue
+        [[ "$path" == */instinct3solar* || "$path" == */instinct3 ]] || grep -Eiq "Instinct.*3.*Solar" "$path/compiler.json" || continue
+        device=${path##*/}
+        return 0
+    done
+    return 1
+}
+if [[ ${1:-} == manager ]]; then manager; fi
+archive=connectiq-sdk-lin-9.3.1-2026-12-07-7ab200325
+destination="$root/Sdks/$archive"
+if [[ ! -s "$root/current-sdk.cfg" ]]; then
+    echo "Installing Connect IQ 9.3.1"
+    if curl -fsSL --retry 3 "https://developer.garmin.com/downloads/connect-iq/sdks/$archive.zip" -o /tmp/sdk.zip &&
+       unzip -oq /tmp/sdk.zip -d "$destination" && [[ -x "$destination/bin/monkeyc" ]]; then
+        printf '%s/' "$destination" > "$root/current-sdk.cfg"
+        rm -f /tmp/sdk.zip
+    else
+        echo "Automatic SDK installation failed. Install it in SDK Manager."
+    fi
+fi
+if ! ready; then
+    echo "Sign in and download Instinct 3 Solar in SDK Manager."
+    manager &
+    pid=$!
+    until ready; do
+        if ! kill -0 "$pid" 2>/dev/null; then echo "Run ciq start to retry."; exit 1; fi
+        sleep 3
+    done
+    sleep 4
+fi
+export PATH="$sdk/bin:$PATH"
+cd /workspace
+mkdir -p bin
+key="$HOME/developer_key.der"
+if [[ ! -s "$key" ]]; then
+    (umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 2>/dev/null | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$key")
+fi
+echo "Building for $device"
+sed "s/instinct3solar/$device/g" manifest.xml > bin/manifest.xml
+monkeyc -f monkey.jungle -d "$device" -y "$key" -o bin/MipFace.prg
+if [[ ${1:-} != run ]]; then
+    connectiq &
+    sleep 5
+fi
+monkeydo bin/MipFace.prg "$device"

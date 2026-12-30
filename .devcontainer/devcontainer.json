@@ -1,0 +1,13 @@
+{
+  "name": "Garmin MIP Face",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "simulator",
+  "workspaceFolder": "/workspace",
+  "overrideCommand": false,
+  "customizations": {
+    "vscode": {
+      "extensions": ["garmin.monkey-c"],
+      "settings": {"monkeyC.developerKeyPath": "/home/developer/developer_key.der"}
+    }
+  }
+}

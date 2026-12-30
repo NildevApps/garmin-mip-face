@@ -1,0 +1,15 @@
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+config = Path.home() / ".config/openbox/rc.xml"
+tree = ET.parse(config if config.exists() else "/etc/xdg/openbox/rc.xml")
+namespace = tree.getroot().tag.split("}")[0].lstrip("{")
+ET.register_namespace("", namespace)
+keyboard = tree.find("{*}keyboard")
+for binding in keyboard.findall("{*}keybind"):
+    if any((cmd.text or "").strip().startswith("kfmclient ")
+           for cmd in binding.findall(".//{*}command")):
+        print("Removing unavailable KDE shortcut", binding.get("key"))
+        keyboard.remove(binding)
+config.parent.mkdir(parents=True, exist_ok=True)
+tree.write(config, encoding="utf-8", xml_declaration=True)

@@ -1,0 +1,4 @@
+<resources>
+    <string id="AppName">MIP Face</string>
+    <bitmap id="Icon" filename="icon.svg"/>
+</resources>

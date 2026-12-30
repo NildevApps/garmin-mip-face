@@ -1,0 +1,8 @@
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+  <iq:application id="cdee3b6b793e4e9a8d991a8425ee513d" type="watchface" name="@Strings.AppName" entry="MipApp" launcherIcon="@Drawables.Icon" minApiLevel="3.0.0">
+    <iq:products><iq:product id="instinct3solar"/></iq:products>
+    <iq:permissions/>
+    <iq:languages><iq:language>eng</iq:language></iq:languages>
+    <iq:barrels/>
+  </iq:application>
+</iq:manifest>

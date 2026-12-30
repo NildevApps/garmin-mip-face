@@ -1,0 +1,7 @@
+downloads/
+bin/
+*.der
+*.pem
+*.prg
+*.iq
+.env

@@ -25,6 +25,13 @@ class MipApp extends Application.AppBase {
     }
 }
 
+// Native pixels on the 176px MIP display. A one-pixel divider separates cells.
+module ActivityCell {
+    const WIDTH = 31;
+    const HEIGHT = 12;
+    const LABEL_Y = 2;
+}
+
 class MipFace extends WatchUi.WatchFace {
     // The reference layout uses a square 176-unit coordinate grid.
     const DESIGN_GRID_SIZE = 176;
@@ -34,11 +41,15 @@ class MipFace extends WatchUi.WatchFace {
     const BATTERY_SLOT_HEIGHT = 63;
     const PRIMARY_CLOCK_X = 48;
     const PRIMARY_CLOCK_Y = 47;
+    const ACTIVITY_X = 98;
+    const ACTIVITY_Y = 78;
 
     private var sky;
     private var secondClock;
     private var battery;
     private var primaryClock;
+    private var heartRate;
+    private var floors;
 
     function initialize() {
         WatchFace.initialize();
@@ -46,6 +57,8 @@ class MipFace extends WatchUi.WatchFace {
         secondClock = new SecondClock();
         battery = new BatteryComplication();
         primaryClock = new PrimaryClock();
+        heartRate = new HeartRateComplication();
+        floors = new FloorsComplication();
     }
 
     function reloadSettings() {
@@ -79,5 +92,12 @@ class MipFace extends WatchUi.WatchFace {
             displayWidth * PrimaryClockGlyphs.CLOCK_WIDTH / DESIGN_GRID_SIZE,
             displayHeight * PrimaryClockGlyphs.CLOCK_HEIGHT / DESIGN_GRID_SIZE,
             clock.hour, clock.min);
+
+        var divider = ACTIVITY_X + ActivityCell.WIDTH;
+        heartRate.draw(dc, ACTIVITY_X, ACTIVITY_Y);
+        floors.draw(dc, divider + 1, ACTIVITY_Y);
+        dc.fillRectangle(divider, ACTIVITY_Y, 1, ActivityCell.HEIGHT);
+        var ruleY = ACTIVITY_Y + ActivityCell.HEIGHT + 2;
+        dc.fillRectangle(ACTIVITY_X, ruleY, 2 * ActivityCell.WIDTH + 1, 1);
     }
 }

@@ -61,31 +61,7 @@ module BatterySettings {
 
 class BatteryComplication {
     const REFERENCE_BODY_WIDTH = 29;
-    // Bold 5x9 bitmap glyphs: hand-tuned two-pixel stems and bars, with
-    // open counters and the original one-pixel character spacing.
-    // Column bit 0 is the top pixel. Extra glyphs: %, d, -, <, +.
-    const GLYPH_WIDTH = 5;
-    const GLYPH_HEIGHT = 9;
-    const GLYPH_STEP = 6;
-    const GLYPH_CHARS = "0123456789%d-<+";
     private var showFill;
-    private var glyphs = [
-        254, 511, 387, 387, 254, // 0
-        388, 390, 511, 511, 384, // 1
-        450, 483, 433, 415, 398, // 2
-        387, 403, 403, 511, 238, // 3
-        120, 124, 102, 511, 511, // 4
-        415, 415, 403, 499, 227, // 5
-        254, 511, 275, 275, 225, // 6
-        387, 483, 123, 31, 7,    // 7
-        230, 511, 281, 281, 230, // 8
-        270, 401, 401, 511, 254, // 9
-        451, 99, 56, 396, 391,   // %
-        240, 264, 264, 511, 511, // d
-        48, 48, 48, 48, 48,     // -
-        56, 124, 198, 387, 257,  // <
-        48, 48, 252, 252, 48     // +
-    ];
 
     function initialize() { reload(); }
 
@@ -150,8 +126,8 @@ class BatteryComplication {
         // The 4-character worst case (100%) must fit without shrinking
         // individual values. Scale every glyph uniformly from the same grid.
         var unit = bodyWidth.toFloat() / REFERENCE_BODY_WIDTH;
-        var glyphHeight = Math.round(GLYPH_HEIGHT * unit).toNumber();
-        var labelWidth = Math.round((label.length() * GLYPH_STEP - 1) * unit).toNumber();
+        var glyphHeight = BoldDigits.height(unit);
+        var labelWidth = BoldDigits.width(label, unit);
         var left = centerX - labelWidth / 2;
         var top = centerY - glyphHeight / 2;
         var filled = BatteryData.labelFilled(fillTop, centerY);
@@ -173,24 +149,7 @@ class BatteryComplication {
             dc.fillRectangle(boxLeft, boxTop, boxWidth, boxHeight);
         }
         dc.setColor(foreground, Graphics.COLOR_TRANSPARENT);
-        for (var i = 0; i < label.length(); i++) {
-            var index = GLYPH_CHARS.find(label.substring(i, i + 1));
-            if (index == null) { continue; }
-            var begin = (i * GLYPH_STEP * unit).toNumber();
-            var end = Math.ceil((i * GLYPH_STEP + GLYPH_WIDTH) * unit).toNumber();
-            if (end > labelWidth) { end = labelWidth; }
-            for (var px = begin; px < end; px++) {
-                var sourceX = (px / unit).toNumber() - i * GLYPH_STEP;
-                if (sourceX < 0 || sourceX >= GLYPH_WIDTH) { continue; }
-                var bits = glyphs[index * GLYPH_WIDTH + sourceX];
-                for (var py = 0; py < glyphHeight; py++) {
-                    var sourceY = (py / unit).toNumber();
-                    if ((bits & (1 << sourceY)) != 0) {
-                        dc.drawPoint(left + px, top + py);
-                    }
-                }
-            }
-        }
+        BoldDigits.draw(dc, left, top, label, unit);
     }
 
     function drawBolt(dc, cx, cy, width, fillTop) {

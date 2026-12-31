@@ -7,7 +7,7 @@ module BoldDigits {
     const GLYPH_WIDTH = 5;
     const GLYPH_HEIGHT = 9;
     const GLYPH_STEP = 6;
-    const GLYPH_CHARS = "0123456789%d-<+khmGPSEDITWAV°";
+    const GLYPH_CHARS = "0123456789%d-<+khmGPSEDITWAV°: /MNOFRUH";
     const GLYPHS = [
         254, 511, 387, 387, 254, // 0
         388, 390, 511, 511, 384, // 1
@@ -38,7 +38,17 @@ module BoldDigits {
         255, 384, 240, 384, 255, // W
         510, 511, 99, 99, 510,   // A
         63, 240, 448, 240, 63,   // V
-        2, 5, 2, 0, 0            // degree
+        2, 5, 2, 0, 0,           // degree
+        0, 108, 108, 0, 0,      // :
+        0, 0, 0, 0, 0,          // space
+        384, 96, 24, 6, 1,      // /
+        511, 6, 24, 6, 511,     // M
+        511, 12, 48, 192, 511,  // N
+        254, 511, 257, 511, 254,// O
+        511, 511, 19, 19, 3,    // F
+        511, 511, 51, 115, 414, // R
+        255, 511, 384, 511, 255,// U
+        511, 511, 48, 511, 511  // H
     ];
 
     function width(label, unit) {

@@ -24,8 +24,7 @@ function weatherBenchmarkThresholds(logger) {
     var enabled = [true, true, true, true];
     Test.assertEqual(WeatherSettings.FEELS,
         WeatherPolicy.choose([14.0, 23.0, 5.0, 50], 20.0, enabled, WeatherSettings.HUMIDITY));
-    Test.assertEqual(null,
-        WeatherPolicy.choose([14.0, 22.9, 5.9, 75], 20.0, enabled, WeatherSettings.WIND));
+    Test.assert(WeatherPolicy.choose([14.0, 22.9, 5.9, 75], 20.0, enabled, WeatherSettings.WIND) == null);
     Test.assertEqual(WeatherSettings.HUMIDITY,
         WeatherPolicy.choose([14.0, 20.0, 5.0, 80], 20.0, enabled, WeatherSettings.HUMIDITY));
     Test.assertEqual(WeatherSettings.HUMIDITY,
@@ -36,16 +35,14 @@ function weatherBenchmarkThresholds(logger) {
 (:test)
 function weatherAllDisabledFallsBack(logger) {
     var enabled = [false, false, false, false];
-    Test.assertEqual(null,
-        WeatherPolicy.choose([20.0, 23.0, 6.0, 80], 20.0, enabled, WeatherSettings.WIND));
+    Test.assert(WeatherPolicy.choose([20.0, 23.0, 6.0, 80], 20.0, enabled, WeatherSettings.WIND) == null);
     return true;
 }
 
 (:test)
 function weatherNullFieldsIgnored(logger) {
     var enabled = [true, true, true, true];
-    Test.assertEqual(null,
-        WeatherPolicy.choose([null, null, null, null], null, enabled, WeatherSettings.WIND));
+    Test.assert(WeatherPolicy.choose([null, null, null, null], null, enabled, WeatherSettings.WIND) == null);
     return true;
 }
 
@@ -53,9 +50,9 @@ function weatherNullFieldsIgnored(logger) {
 function weatherRainPeakValid(logger) {
     var now = 1000000;
     var hours = [
-        {:forecastTime => new Time.Moment(now + 600), :precipitationChance => 40},
-        {:forecastTime => new Time.Moment(now + 3600), :precipitationChance => 55},
-        {:forecastTime => new Time.Moment(now + 7200), :precipitationChance => 70}
+        new ForecastFixture(now + 600, null, null, 40),
+        new ForecastFixture(now + 4200, null, null, 55),
+        new ForecastFixture(now + 7800, null, null, 70)
     ];
     Test.assertEqual(70, WeatherPolicy.rainPeak(hours, now));
     return true;
@@ -65,10 +62,10 @@ function weatherRainPeakValid(logger) {
 function weatherRainPeakRejectsDiscontinuity(logger) {
     var now = 1000000;
     var hours = [
-        {:forecastTime => new Time.Moment(now + 600), :precipitationChance => 40},
-        {:forecastTime => new Time.Moment(now + 3600), :precipitationChance => 55},
-        {:forecastTime => new Time.Moment(now + 8000), :precipitationChance => 70}
+        new ForecastFixture(now + 600, null, null, 40),
+        new ForecastFixture(now + 4200, null, null, 55),
+        new ForecastFixture(now + 8000, null, null, 70)
     ];
-    Test.assertEqual(null, WeatherPolicy.rainPeak(hours, now));
+    Test.assert(WeatherPolicy.rainPeak(hours, now) == null);
     return true;
 }

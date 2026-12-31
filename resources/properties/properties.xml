@@ -7,4 +7,8 @@
     <property id="weatherFeels" type="boolean">true</property>
     <property id="weatherUv" type="boolean">true</property>
     <property id="weatherHumidity" type="boolean">true</property>
+    <property id="footerMode" type="number">0</property>
+    <property id="reliefPriority" type="number">0</property>
+    <property id="reliefFormat" type="number">0</property>
+    <property id="footerFallback" type="number">0</property>
 </properties>

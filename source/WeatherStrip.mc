@@ -17,6 +17,12 @@ module WeatherPolicy {
         return value != null && value >= 0 && value <= 100;
     }
 
+    function fresh(current, now) {
+        if (current == null || current.observationTime == null) { return false; }
+        var age = now - current.observationTime.value();
+        return age >= 0 && age <= 90 * 60;
+    }
+
     // Readings are in display units. Only enabled comparisons are evaluated.
     function choose(values, outside, enabled, priority) {
         var best = null;
@@ -92,6 +98,9 @@ class WeatherStrip {
     private var rainText;
     private var adaptiveText;
     private var adaptiveIcon;
+    var current;
+    var hours;
+    var revision = 0;
 
     function initialize() { reload(); }
 
@@ -131,46 +140,50 @@ class WeatherStrip {
     }
 
     function refresh(now) {
-        var current = null;
+        current = null;
+        hours = null;
         var rain = null;
         if (Toybox has :Weather) {
             if (Weather has :getCurrentConditions) { current = Weather.getCurrentConditions(); }
             if (Weather has :getHourlyForecast) {
-                rain = WeatherPolicy.rainPeak(Weather.getHourlyForecast(), now);
+                hours = Weather.getHourlyForecast();
+                rain = WeatherPolicy.rainPeak(hours, now);
             }
         }
         rainText = label(rain, "%");
         var outside = null;
         var chosen = null;
-        if (current != null && current.observationTime != null) {
-            var age = now - current.observationTime.value();
-            if (age >= 0 && age <= 90 * 60) {
-                outside = current.temperature;
-                var values = [current.windSpeed == null ? null : current.windSpeed * 3.6,
-                    current.feelsLikeTemperature, current has :uvIndex ? current.uvIndex : null,
-                    current.relativeHumidity];
-                chosen = WeatherPolicy.choose(values, outside, enabled, priority);
-                if (chosen != null) {
-                    adaptiveIcon = chosen;
-                    var suffix = chosen == WeatherSettings.FEELS ? "°" : (chosen == WeatherSettings.HUMIDITY ? "%" : "");
-                    adaptiveText = label(values[chosen], suffix);
-                }
+        if (WeatherPolicy.fresh(current, now)) {
+            outside = current.temperature;
+            var values = [current.windSpeed == null ? null : current.windSpeed * 3.6,
+                current.feelsLikeTemperature, current has :uvIndex ? current.uvIndex : null,
+                current.relativeHumidity];
+            chosen = WeatherPolicy.choose(values, outside, enabled, priority);
+            if (chosen != null) {
+                adaptiveIcon = chosen;
+                var suffix = chosen == WeatherSettings.FEELS ? "°" : (chosen == WeatherSettings.HUMIDITY ? "%" : "");
+                adaptiveText = label(values[chosen], suffix);
             }
         }
         outsideText = label(outside, "°");
         if (chosen == null) { fallback(); }
+        revision++;
     }
 
     function drawField(dc, center, icon, text) {
         var x = center - (11 + BoldDigits.width(text, 1)) / 2;
-        var y = 131;
+        var y = 135;
+        drawIcon(dc, x, y, icon);
+        BoldDigits.draw(dc, x + 11, y, text, 1);
+    }
+
+    function drawIcon(dc, x, y, icon) {
         var rows = ICONS[icon];
         for (var row = 0; row < rows.size(); row++) {
             for (var col = 0; col < 9; col++) {
                 if ((rows[row] & (1 << col)) != 0) { dc.drawPoint(x + col, y + row); }
             }
         }
-        BoldDigits.draw(dc, x + 11, y, text, 1);
     }
 
     function draw(dc, now) {
@@ -181,5 +194,6 @@ class WeatherStrip {
         drawField(dc, 44, OUTSIDE, outsideText);
         drawField(dc, 85, RAIN, rainText);
         drawField(dc, 130, adaptiveIcon, adaptiveText);
+        dc.drawLine(40, 147, 135, 147);
     }
 }

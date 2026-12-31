@@ -56,6 +56,7 @@ class MipFace extends WatchUi.WatchFace {
     private var steps;
     private var training;
     private var weather;
+    private var footer;
     private var pair;
 
     function initialize() {
@@ -69,6 +70,7 @@ class MipFace extends WatchUi.WatchFace {
         steps = new StepsComplication();
         training = new TrainingRow();
         weather = new WeatherStrip();
+        footer = new Footer();
         pair = TrainingMetrics.loadPair();
     }
 
@@ -76,6 +78,7 @@ class MipFace extends WatchUi.WatchFace {
         secondClock.reload();
         battery.reload();
         weather.reload();
+        footer.reload();
         pair = TrainingMetrics.loadPair();
     }
 
@@ -126,6 +129,9 @@ class MipFace extends WatchUi.WatchFace {
             dc.fillRectangle(ACTIVITY_X, ACTIVITY_Y + i * pitch + ActivityCell.HEIGHT + 2,
                 ActivityCell.ROW_WIDTH, 1);
         }
-        if (focus == null) { weather.draw(dc, now.value()); }
+        if (focus == null) {
+            weather.draw(dc, now.value());
+            footer.draw(dc, now.value(), clock, weather);
+        }
     }
 }

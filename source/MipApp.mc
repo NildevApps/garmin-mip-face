@@ -16,18 +16,28 @@ class MipApp extends Application.AppBase {
     }
 
     function getSettingsView() {
-        return SecondZone.menu();
+        return FaceSettings.menu();
     }
 
     function onSettingsChanged() {
-        if (face != null) { face.reloadZone(); }
+        if (face != null) { face.reloadSettings(); }
         WatchUi.requestUpdate();
     }
 }
 
 class MipFace extends WatchUi.WatchFace {
+    // The reference layout uses a square 176-unit coordinate grid.
+    const DESIGN_GRID_SIZE = 176;
+    const BATTERY_SLOT_X = 15;
+    const BATTERY_SLOT_Y = 52;
+    const BATTERY_SLOT_WIDTH = 29;
+    const BATTERY_SLOT_HEIGHT = 63;
+    const PRIMARY_CLOCK_Y = 65;
+    const PLACEHOLDER_LABEL_Y = 112;
+
     private var sky;
     private var secondClock;
+    private var battery;
     private var clockText;
     private var lastMinute;
 
@@ -35,14 +45,16 @@ class MipFace extends WatchUi.WatchFace {
         WatchFace.initialize();
         sky = new SkyComplication();
         secondClock = new SecondClock();
+        battery = new BatteryComplication();
     }
 
-    function reloadZone() {
+    function reloadSettings() {
         secondClock.reload();
+        battery.reload();
     }
 
     function onShow() {
-        reloadZone();
+        reloadSettings();
     }
 
     function onUpdate(dc) {
@@ -53,12 +65,21 @@ class MipFace extends WatchUi.WatchFace {
             clockText = clock.hour.format("%02d") + ":" + clock.min.format("%02d");
             lastMinute = minute;
         }
-        var x = dc.getWidth() / 2;
+        var displayWidth = dc.getWidth();
+        var displayHeight = dc.getHeight();
+        var centerX = displayWidth / 2;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         sky.draw(dc, now.value(), clock);
         secondClock.draw(dc, now);
-        dc.drawText(x, 65, Graphics.FONT_LARGE, clockText, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(x, 112, Graphics.FONT_XTINY, "MIP FACE", Graphics.TEXT_JUSTIFY_CENTER);
+        // Battery slot in the 176-unit design grid; resolve against actual
+        // display dimensions rather than the physical watch case diameter.
+        battery.draw(dc,
+            displayWidth * BATTERY_SLOT_X / DESIGN_GRID_SIZE,
+            displayHeight * BATTERY_SLOT_Y / DESIGN_GRID_SIZE,
+            displayWidth * BATTERY_SLOT_WIDTH / DESIGN_GRID_SIZE,
+            displayHeight * BATTERY_SLOT_HEIGHT / DESIGN_GRID_SIZE);
+        dc.drawText(centerX, PRIMARY_CLOCK_Y, Graphics.FONT_LARGE, clockText, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(centerX, PLACEHOLDER_LABEL_Y, Graphics.FONT_XTINY, "MIP FACE", Graphics.TEXT_JUSTIFY_CENTER);
     }
 }

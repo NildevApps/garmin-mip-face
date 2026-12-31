@@ -1,1 +1,4 @@
-<properties><property id="secondZone" type="string">UTC</property></properties>
+<properties>
+    <property id="secondZone" type="string">UTC</property>
+    <property id="batteryFill" type="boolean">true</property>
+</properties>

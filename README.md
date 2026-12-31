@@ -1,5 +1,21 @@
 # Garmin MIP Face
 
+### Third-row controls
+
+In the watch face's on-device settings, open **Data row**. Use **UP/DOWN**
+to highlight the left or right slot, then press **GPS** to edit. Scroll with
+**UP/DOWN** to see each metric in place. **GPS** saves the preview. Choosing
+the other slot's metric swaps the pair. **BACK** cancels an edit or leaves
+the row editor. In the simulator use **Settings → Trigger App Settings**.
+
+The stopwatch shows time since the latest completed activity available on
+the watch, estimated from its start and duration. It shows whole minutes
+for the first hour, hours up to 99, then days. The hourglass shows Garmin's
+remaining recovery estimate. Other options are stress, weekly intensity
+minutes and average resting heart rate. Missing readings show `--`.
+The UserProfile permission supplies activity history and average resting
+heart rate. The face uses these readings locally.
+
 For pixel checks, open the [native-resolution simulator](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=off) at 100% browser zoom. The scaled desktop can make thin lines look uneven.
 
 Run Docker Desktop in Linux container mode, then from the repository root run

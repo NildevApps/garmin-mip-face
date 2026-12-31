@@ -17,7 +17,8 @@ class MipApp extends Application.AppBase {
     }
 
     function getSettingsView() {
-        return FaceSettings.menu();
+        if (face == null) { face = new MipFace(); }
+        return FaceSettings.menu(face);
     }
 
     function onSettingsChanged() {
@@ -53,6 +54,8 @@ class MipFace extends WatchUi.WatchFace {
     private var heartRate;
     private var floors;
     private var steps;
+    private var training;
+    private var pair;
 
     function initialize() {
         WatchFace.initialize();
@@ -63,18 +66,27 @@ class MipFace extends WatchUi.WatchFace {
         heartRate = new HeartRateComplication();
         floors = new FloorsComplication();
         steps = new StepsComplication();
+        training = new TrainingRow();
+        pair = TrainingMetrics.loadPair();
     }
 
     function reloadSettings() {
         secondClock.reload();
         battery.reload();
+        pair = TrainingMetrics.loadPair();
     }
 
     function onShow() {
         reloadSettings();
+        training.refresh();
     }
 
     function onUpdate(dc) {
+        drawFace(dc, pair, null);
+    }
+
+    // Settings render the same face with an unsaved pair and a focused slot.
+    function drawFace(dc, metrics, focus) {
         var now = Time.now();
         var clock = Gregorian.info(now, Time.FORMAT_SHORT);
         var displayWidth = dc.getWidth();
@@ -82,7 +94,7 @@ class MipFace extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         sky.draw(dc, now.value(), clock);
-        secondClock.draw(dc, now);
+        if (focus == null) { secondClock.draw(dc, now); }
         // Battery slot in the 176-unit design grid; resolve against actual
         // display dimensions rather than the physical watch case diameter.
         battery.draw(dc,
@@ -103,10 +115,13 @@ class MipFace extends WatchUi.WatchFace {
         heartRate.draw(dc, ACTIVITY_X, ACTIVITY_Y);
         floors.draw(dc, divider + 1, ACTIVITY_Y, activity);
         dc.fillRectangle(divider, ACTIVITY_Y, 1, ActivityCell.HEIGHT);
-        var ruleY = ACTIVITY_Y + ActivityCell.HEIGHT + 2;
-        dc.fillRectangle(ACTIVITY_X, ruleY, ActivityCell.ROW_WIDTH, 1);
-        var stepsY = ruleY + 3;
+        var pitch = ActivityCell.HEIGHT + 5;
+        var stepsY = ACTIVITY_Y + pitch;
         steps.draw(dc, ACTIVITY_X, stepsY, activity);
-        dc.fillRectangle(ACTIVITY_X, stepsY + ActivityCell.HEIGHT + 2, ActivityCell.ROW_WIDTH, 1);
+        training.draw(dc, ACTIVITY_X, stepsY + pitch, metrics, focus, activity, now.value());
+        for (var i = 0; i < 3; i++) {
+            dc.fillRectangle(ACTIVITY_X, ACTIVITY_Y + i * pitch + ActivityCell.HEIGHT + 2,
+                ActivityCell.ROW_WIDTH, 1);
+        }
     }
 }

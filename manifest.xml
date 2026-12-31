@@ -3,6 +3,7 @@
     <iq:products><iq:product id="instinct3solar"/></iq:products>
     <iq:permissions>
       <iq:uses-permission id="Positioning"/>
+      <iq:uses-permission id="UserProfile"/>
     </iq:permissions>
     <iq:languages><iq:language>eng</iq:language></iq:languages>
     <iq:barrels/>

@@ -1,4 +1,5 @@
 <properties>
     <property id="secondZone" type="string">UTC</property>
     <property id="batteryFill" type="boolean">true</property>
+    <property id="trainingRow" type="string">since,recovery</property>
 </properties>

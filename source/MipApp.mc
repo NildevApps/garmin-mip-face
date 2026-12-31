@@ -1,4 +1,5 @@
 import Toybox.Application;
+import Toybox.ActivityMonitor;
 import Toybox.Graphics;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -28,6 +29,7 @@ class MipApp extends Application.AppBase {
 // Native pixels on the 176px MIP display. A one-pixel divider separates cells.
 module ActivityCell {
     const WIDTH = 31;
+    const ROW_WIDTH = 2 * WIDTH + 1;
     const HEIGHT = 12;
     const LABEL_Y = 2;
 }
@@ -50,6 +52,7 @@ class MipFace extends WatchUi.WatchFace {
     private var primaryClock;
     private var heartRate;
     private var floors;
+    private var steps;
 
     function initialize() {
         WatchFace.initialize();
@@ -59,6 +62,7 @@ class MipFace extends WatchUi.WatchFace {
         primaryClock = new PrimaryClock();
         heartRate = new HeartRateComplication();
         floors = new FloorsComplication();
+        steps = new StepsComplication();
     }
 
     function reloadSettings() {
@@ -94,10 +98,15 @@ class MipFace extends WatchUi.WatchFace {
             clock.hour, clock.min);
 
         var divider = ACTIVITY_X + ActivityCell.WIDTH;
+        var activity = (Toybox has :ActivityMonitor && ActivityMonitor has :getInfo)
+            ? ActivityMonitor.getInfo() : null;
         heartRate.draw(dc, ACTIVITY_X, ACTIVITY_Y);
-        floors.draw(dc, divider + 1, ACTIVITY_Y);
+        floors.draw(dc, divider + 1, ACTIVITY_Y, activity);
         dc.fillRectangle(divider, ACTIVITY_Y, 1, ActivityCell.HEIGHT);
         var ruleY = ACTIVITY_Y + ActivityCell.HEIGHT + 2;
-        dc.fillRectangle(ACTIVITY_X, ruleY, 2 * ActivityCell.WIDTH + 1, 1);
+        dc.fillRectangle(ACTIVITY_X, ruleY, ActivityCell.ROW_WIDTH, 1);
+        var stepsY = ruleY + 3;
+        steps.draw(dc, ACTIVITY_X, stepsY, activity);
+        dc.fillRectangle(ACTIVITY_X, stepsY + ActivityCell.HEIGHT + 2, ActivityCell.ROW_WIDTH, 1);
     }
 }

@@ -20,15 +20,15 @@ function activityValues(logger) {
     Test.assertEqual("1k", floors.countText(1000));
     Test.assertEqual("1k+", floors.countText(1001));
     Test.assertEqual("9k+", floors.countText(10000));
-    Test.assertEqual(0, floors.fillHeight(null, 10));
-    Test.assertEqual(0, floors.fillHeight(6, null));
-    Test.assertEqual(0, floors.fillHeight(6, 0));
-    Test.assertEqual(0, floors.fillHeight(0, 10));
-    Test.assertEqual(1, floors.fillHeight(1, 100));
-    Test.assertEqual(6, floors.fillHeight(6, 10));
-    Test.assertEqual(9, floors.fillHeight(99, 100));
-    Test.assertEqual(10, floors.fillHeight(10, 10));
-    Test.assertEqual(10, floors.fillHeight(20, 10));
+    Test.assertEqual(0, GoalBadge.fillHeight(null, 10));
+    Test.assertEqual(0, GoalBadge.fillHeight(6, null));
+    Test.assertEqual(0, GoalBadge.fillHeight(6, 0));
+    Test.assertEqual(0, GoalBadge.fillHeight(0, 10));
+    Test.assertEqual(1, GoalBadge.fillHeight(1, 100));
+    Test.assertEqual(6, GoalBadge.fillHeight(6, 10));
+    Test.assertEqual(9, GoalBadge.fillHeight(99, 100));
+    Test.assertEqual(10, GoalBadge.fillHeight(10, 10));
+    Test.assertEqual(10, GoalBadge.fillHeight(20, 10));
     return true;
 }
 
@@ -58,14 +58,14 @@ class ActivityCanvas {
 function stairsInversion(logger) {
     var floors = new FloorsComplication();
     var empty = new ActivityCanvas();
-    floors.drawBadge(empty, 0, 0, 0);
+    GoalBadge.draw(empty, 0, 0, 0, floors.STAIRS);
     Test.assertEqual(0x7fe, empty.rows[0]);
     Test.assertEqual(0x801, empty.rows[1]);
     Test.assertEqual(0x801 | (7 << 7), empty.rows[2]);
     Test.assertEqual(0x801 | (15 << 2), empty.rows[9]);
     for (var fill = 1; fill <= 10; fill++) {
         var canvas = new ActivityCanvas();
-        floors.drawBadge(canvas, 0, 0, fill);
+        GoalBadge.draw(canvas, 0, 0, fill, floors.STAIRS);
         for (var y = 0; y < 12; y++) {
             // Only the ten inner pixels below the level should flip.
             var changed = (y >= 11 - fill && y < 11) ? 0x7fe : 0;
@@ -95,5 +95,62 @@ function activityCellBounds(logger) {
             Test.assertEqual(0, climb.rows[y] & (1 << (countLeft - 1)));
         }
     }
+    return true;
+}
+
+(:test)
+class StepsCanvas {
+    var badge;
+    var right = 0;
+    function initialize() { badge = new ActivityCanvas(); }
+    function setColor(fg, bg) { badge.setColor(fg, bg); }
+    function fillRectangle(x, y, width, height) {
+        Test.assert(x >= 7 && x + width <= 19);
+        badge.fillRectangle(x - 7, y, width, height);
+    }
+    function drawPoint(x, y) {
+        Test.assert(badge.white);
+        Test.assert(x >= 21 && x < 63 && y >= 2 && y <= 10);
+        if (x > right) { right = x; }
+    }
+}
+
+(:test)
+function stepsProgress(logger) {
+    var steps = new StepsComplication();
+    // Expected unfilled split-heel pixels, including the frame, left bit first.
+    var outline = [0x7fe, 0x801, 0x819, 0x81d, 0x99d, 0xb99,
+                   0xb81, 0x999, 0x801, 0x981, 0x801, 0x7fe];
+    for (var level = 0; level <= 10; level++) {
+        var canvas = new StepsCanvas();
+        steps.drawValues(canvas, 0, 0, level * 1000, 10000);
+        for (var y = 0; y < 12; y++) {
+            var mask = y >= 11 - level && y < 11 ? 0x7fe : 0;
+            Test.assertEqual(outline[y] ^ mask, canvas.badge.rows[y]);
+        }
+        Test.assertEqual(53, canvas.right);
+    }
+    Test.assertEqual(3, GoalBadge.fillHeight(2551, 10000));
+    Test.assertEqual(10, GoalBadge.fillHeight(12345, 10000));
+    Test.assertEqual(0, GoalBadge.fillHeight(2551, null));
+    return true;
+}
+
+(:test)
+function stepsValues(logger) {
+    var steps = new StepsComplication();
+    var values = [null, -1, 0, 9, 10, 99, 100, 2551, 10000, 99999, 100000, 999999, 1000000];
+    var labels = ["--", "--", "0", "9", "10", "99", "100", "2551", "10000",
+                  "99999", "100000", "999999", "999k+"];
+    for (var i = 0; i < values.size(); i++) {
+        Test.assertEqual(labels[i], steps.countText(values[i]));
+        var canvas = new StepsCanvas();
+        steps.drawValues(canvas, 0, 0, values[i], 10000);
+        Test.assertEqual(labels[i].length() == 6 ? 55 : 53, canvas.right);
+    }
+    var missing = new StepsCanvas();
+    steps.draw(missing, 0, 0, null);
+    Test.assertEqual(0x801, missing.badge.rows[10]);
+    Test.assertEqual(53, missing.right);
     return true;
 }

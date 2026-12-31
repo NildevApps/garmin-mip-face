@@ -32,20 +32,20 @@ class MipFace extends WatchUi.WatchFace {
     const BATTERY_SLOT_Y = 52;
     const BATTERY_SLOT_WIDTH = 29;
     const BATTERY_SLOT_HEIGHT = 63;
-    const PRIMARY_CLOCK_Y = 65;
-    const PLACEHOLDER_LABEL_Y = 112;
+    const PRIMARY_CLOCK_X = 48;
+    const PRIMARY_CLOCK_Y = 47;
 
     private var sky;
     private var secondClock;
     private var battery;
-    private var clockText;
-    private var lastMinute;
+    private var primaryClock;
 
     function initialize() {
         WatchFace.initialize();
         sky = new SkyComplication();
         secondClock = new SecondClock();
         battery = new BatteryComplication();
+        primaryClock = new PrimaryClock();
     }
 
     function reloadSettings() {
@@ -60,14 +60,8 @@ class MipFace extends WatchUi.WatchFace {
     function onUpdate(dc) {
         var now = Time.now();
         var clock = Gregorian.info(now, Time.FORMAT_SHORT);
-        var minute = clock.hour * SkyTime.MINUTES_PER_HOUR + clock.min;
-        if (minute != lastMinute) {
-            clockText = clock.hour.format("%02d") + ":" + clock.min.format("%02d");
-            lastMinute = minute;
-        }
         var displayWidth = dc.getWidth();
         var displayHeight = dc.getHeight();
-        var centerX = displayWidth / 2;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         sky.draw(dc, now.value(), clock);
@@ -79,7 +73,11 @@ class MipFace extends WatchUi.WatchFace {
             displayHeight * BATTERY_SLOT_Y / DESIGN_GRID_SIZE,
             displayWidth * BATTERY_SLOT_WIDTH / DESIGN_GRID_SIZE,
             displayHeight * BATTERY_SLOT_HEIGHT / DESIGN_GRID_SIZE);
-        dc.drawText(centerX, PRIMARY_CLOCK_Y, Graphics.FONT_LARGE, clockText, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(centerX, PLACEHOLDER_LABEL_Y, Graphics.FONT_XTINY, "MIP FACE", Graphics.TEXT_JUSTIFY_CENTER);
+        primaryClock.draw(dc,
+            displayWidth * PRIMARY_CLOCK_X / DESIGN_GRID_SIZE,
+            displayHeight * PRIMARY_CLOCK_Y / DESIGN_GRID_SIZE,
+            displayWidth * PrimaryClockGlyphs.CLOCK_WIDTH / DESIGN_GRID_SIZE,
+            displayHeight * PrimaryClockGlyphs.CLOCK_HEIGHT / DESIGN_GRID_SIZE,
+            clock.hour, clock.min);
     }
 }

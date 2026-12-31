@@ -5,6 +5,7 @@ module FaceSettings {
     function menu(face) {
         var view = new WatchUi.Menu2({:title => "Settings"});
         view.addItem(new WatchUi.MenuItem("Data row", null, :dataRow, null));
+        view.addItem(new WatchUi.MenuItem("Weather", null, :weather, null));
         view.addItem(new WatchUi.MenuItem("Second timezone", null, :secondZone, null));
         view.addItem(new WatchUi.ToggleMenuItem("Battery fill", null,
             :batteryFill, BatterySettings.enabled(), null));
@@ -23,6 +24,8 @@ class FaceSettingsDelegate extends WatchUi.Menu2InputDelegate {
         if (item.getId() == :dataRow) {
             var editor = new TrainingEditor(face);
             WatchUi.pushView(editor, new TrainingEditorDelegate(editor), WatchUi.SLIDE_IMMEDIATE);
+        } else if (item.getId() == :weather) {
+            WeatherSettings.open();
         } else if (item.getId() == :secondZone) {
             var zoneMenu = SecondZone.menu();
             WatchUi.pushView(zoneMenu[0], zoneMenu[1], WatchUi.SLIDE_IMMEDIATE);

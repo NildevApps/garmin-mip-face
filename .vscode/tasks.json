@@ -1,0 +1,79 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Garmin: Start Docker Infra",
+      "type": "shell",
+      "command": "docker compose up -d --build",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Garmin: Build Instinct 3 Solar 45 mm",
+      "type": "shell",
+      "command": "docker compose exec simulator ciq build",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Garmin: Run in Simulator",
+      "type": "shell",
+      "command": "docker compose exec simulator ciq run",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Garmin: Open Simulator",
+      "type": "shell",
+      "command": "xdg-open",
+      "args": ["http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=off"],
+      "windows": {
+        "command": "explorer.exe",
+        "args": ["http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=off"]
+      },
+      "osx": {
+        "command": "open",
+        "args": ["http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=off"]
+      },
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Garmin: Sideload to Watch",
+      "type": "shell",
+      "command": "python3",
+      "args": ["${workspaceFolder}/infra/sideload.py"],
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "${workspaceFolder}/infra/sideload.ps1"
+        ]
+      },
+      "linux": {
+        "command": "python3",
+        "args": ["${workspaceFolder}/infra/sideload.py"]
+      },
+      "osx": {
+        "command": "python3",
+        "args": ["${workspaceFolder}/infra/sideload.py"]
+      },
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Garmin: Build and Sideload",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Garmin: Build Instinct 3 Solar 45 mm",
+        "Garmin: Sideload to Watch"
+      ],
+      "problemMatcher": [],
+      "group": "build"
+    }
+  ]
+}

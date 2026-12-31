@@ -13,16 +13,15 @@ manager() {
     cd "$HOME/manager"
     exec ./bin/sdkmanager
 }
+target="${CIQ_DEVICE:-instinct3solar45mm}"
 ready() {
     [[ -s "$root/current-sdk.cfg" ]] || return 1
     sdk=$(cat "$root/current-sdk.cfg")
     [[ -x "$sdk/bin/monkeyc" ]] || return 1
-    for path in "$root"/Devices/instinct3*; do
-        [[ -s "$path/compiler.json" ]] || continue
-        [[ "$path" == */instinct3solar* || "$path" == */instinct3 ]] || grep -Eiq "Instinct.*3.*Solar" "$path/compiler.json" || continue
-        device=${path##*/}
+    if [[ -s "$root/Devices/$target/compiler.json" ]]; then
+        device="$target"
         return 0
-    done
+    fi
     return 1
 }
 if [[ ${1:-} == manager ]]; then manager; fi
@@ -39,7 +38,10 @@ if [[ ! -s "$root/current-sdk.cfg" ]]; then
     fi
 fi
 if ! ready; then
-    echo "Sign in and download Instinct 3 Solar in SDK Manager."
+    echo "Required device profile '$target' was not found."
+    echo "Available Instinct 3 profiles:"
+    find "$root/Devices" -mindepth 1 -maxdepth 1 -type d -name 'instinct3*' -printf '%f\n' 2>/dev/null | sort
+    echo "Sign in and download Instinct 3 Solar 45 mm in SDK Manager."
     manager &
     pid=$!
     until ready; do
@@ -58,8 +60,24 @@ fi
 echo "Building for $device"
 sed "s/instinct3solar/$device/g" manifest.xml > bin/manifest.xml
 monkeyc -f monkey.jungle -d "$device" -y "$key" -o bin/MipFace.prg
-if [[ ${1:-} != run ]]; then
-    connectiq &
-    sleep 5
-fi
-monkeydo bin/MipFace.prg "$device"
+cp bin/MipFace.prg "bin/MipFace-$device.prg"
+
+case "${1:-build}" in
+    build)
+        ;;
+    run)
+        connectiq &
+        sleep 5
+        monkeydo bin/MipFace.prg "$device"
+        ;;
+    start)
+        connectiq &
+        sleep 5
+        monkeydo bin/MipFace.prg "$device"
+        ;;
+    *)
+        echo "Unknown ciq action: ${1:-}" >&2
+        echo "Usage: ciq build|run|start|manager" >&2
+        exit 2
+        ;;
+esac

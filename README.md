@@ -12,11 +12,31 @@ Open the [Garmin desktop](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize
 
 On first launch, sign in to SDK Manager and download **Instinct 3 Solar** in Devices. Choose the 45 mm Solar if listed separately. Leave the manager open while setup finishes. If automatic SDK installation fails, install and activate 9.3.1 in the manager. The terminal waits for the profile, creates a local development signing key, compiles the watch face and launches the simulator.
 
-Edit source/MipApp.mc and resources/ directly or reopen in a VS Code Dev Container. With the simulator open, rebuild and load your changes using
+Edit source/MipApp.mc and resources/ directly or reopen in a VS Code Dev Container. Use the VS Code Command Palette (`Tasks: Run Task`) for Docker and device workflows:
+
+- `Garmin: Start Docker Infra`
+- `Garmin: Build Instinct 3 Solar 45 mm`
+- `Garmin: Run in Simulator`
+- `Garmin: Open Simulator`
+- `Garmin: Sideload to Watch`
+- `Garmin: Build and Sideload`
+
+The build task compiles `bin/MipFace.prg` and `bin/MipFace-instinct3solar45mm.prg`, and generates `bin/manifest.xml`. The run task reloads the current build in the Docker simulator. You can also run these commands directly:
 
 ```powershell
+docker compose exec simulator ciq build
 docker compose exec simulator ciq run
 ```
+
+For a physical Instinct 3 Solar 45 mm, connect the watch over USB and enable its storage/USB mode. Run `Garmin: Build and Sideload`. The task copies the PRG to `GARMIN/APPS` from Windows, Linux, or macOS. Windows uses a built-in PowerShell sideload script and does not require Python. Linux/macOS use `python3` for sideload. Docker Desktop does not need privileged USB access.
+
+The sideload script accepts an explicit mount point when automatic discovery is unavailable:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File infra/sideload.ps1 -WatchPath D:\
+```
+
+On Linux or macOS, run `python3 infra/sideload.py --mount /media/GARMIN` (adjust the mount path for your system). Safely eject the watch after copying, then select the watch face on the device.
 
 Run `ciq start` in the browser terminal to retry startup or `ciq manager` to reopen SDK Manager. The setup log lives in ~/ciq.log inside the container. The build writes bin/MipFace.prg and a device-specific copy of manifest.xml to bin/.
 

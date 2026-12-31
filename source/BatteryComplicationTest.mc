@@ -79,6 +79,7 @@ class BatteryCanvas {
     var circles;
     var rectangles;
     var lines;
+    var points;
     var leftRailX;
     var rightRailX;
     var leftRail;
@@ -94,6 +95,7 @@ class BatteryCanvas {
         circles = 0;
         rectangles = 0;
         lines = 0;
+        points = 0;
         var edge = width / 29;
         if (edge < 1) { edge = 1; }
         leftRailX = minX + edge;
@@ -129,6 +131,7 @@ class BatteryCanvas {
     }
     function drawPoint(x, y) {
         checkPoint(x, y);
+        points++;
         if (pointColor != null && foreground != pointColor) { mixedPoints = true; }
         pointColor = foreground;
         if (x == leftRailX) { leftRail[y - minY] = foreground; }
@@ -160,6 +163,29 @@ class BatteryCanvas {
         }
         bolts++;
     }
+}
+
+(:test)
+function batteryBoldGlyphs(logger) {
+    var battery = new BatteryComplication();
+    var chars = "0123456789%d-<+";
+    // Original thin glyph pixel counts; every replacement should add ink
+    // without increasing the 5x9 box or changing contrast polarity.
+    var thinInk = [20, 15, 16, 17, 17, 19, 19, 13, 21, 19, 17, 18, 5, 9, 9];
+    for (var i = 0; i < chars.length(); i++) {
+        var glyph = chars.substring(i, i + 1);
+        var white = new BatteryCanvas(27, 68, 5, 9);
+        battery.drawLabel(white, 29, 72, 29, glyph, 78);
+        Test.assert(white.points > thinInk[i]);
+        Test.assert(!white.mixedPoints);
+        Test.assertEqual(Graphics.COLOR_WHITE, white.pointColor);
+        var black = new BatteryCanvas(27, 68, 5, 9);
+        battery.drawLabel(black, 29, 72, 29, glyph, 67);
+        Test.assertEqual(white.points, black.points);
+        Test.assert(!black.mixedPoints);
+        Test.assertEqual(Graphics.COLOR_BLACK, black.pointColor);
+    }
+    return true;
 }
 
 (:test)

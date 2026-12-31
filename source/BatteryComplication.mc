@@ -61,7 +61,8 @@ module BatterySettings {
 
 class BatteryComplication {
     const REFERENCE_BODY_WIDTH = 29;
-    // 5x9 monochrome glyphs, matching the sky complication's numeric style.
+    // Bold 5x9 bitmap glyphs: hand-tuned two-pixel stems and bars, with
+    // open counters and the original one-pixel character spacing.
     // Column bit 0 is the top pixel. Extra glyphs: %, d, -, <, +.
     const GLYPH_WIDTH = 5;
     const GLYPH_HEIGHT = 9;
@@ -69,21 +70,21 @@ class BatteryComplication {
     const GLYPH_CHARS = "0123456789%d-<+";
     private var showFill;
     private var glyphs = [
-        254, 257, 257, 257, 254,
-        260, 258, 511, 256, 256,
-        386, 321, 289, 273, 270,
-        257, 273, 273, 273, 238,
-        56, 36, 34, 511, 32,
-        287, 273, 273, 273, 225,
-        254, 273, 273, 273, 224,
-        1, 385, 97, 25, 7,
-        238, 273, 273, 273, 238,
-        14, 273, 273, 273, 254,
-        387, 99, 16, 396, 387,    // %
-        224, 272, 272, 272, 511, // d
-        16, 16, 16, 16, 16,       // -
-        16, 40, 68, 130, 257,    // <
-        16, 16, 124, 16, 16       // +
+        254, 511, 387, 387, 254, // 0
+        388, 390, 511, 511, 384, // 1
+        450, 483, 433, 415, 398, // 2
+        387, 403, 403, 511, 238, // 3
+        120, 124, 102, 511, 511, // 4
+        415, 415, 403, 499, 227, // 5
+        254, 511, 275, 275, 225, // 6
+        387, 483, 123, 31, 7,    // 7
+        230, 511, 281, 281, 230, // 8
+        270, 401, 401, 511, 254, // 9
+        451, 99, 56, 396, 391,   // %
+        240, 264, 264, 511, 511, // d
+        48, 48, 48, 48, 48,     // -
+        56, 124, 198, 387, 257,  // <
+        48, 48, 252, 252, 48     // +
     ];
 
     function initialize() { reload(); }

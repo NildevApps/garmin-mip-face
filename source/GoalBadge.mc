@@ -25,7 +25,7 @@ module GoalBadge {
     }
 
     function drawSized(dc, x, y, fill, glyph, size) {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         scaledRun(dc, x, y, 1, 0, INTERIOR, 1, size);
         scaledRun(dc, x, y, 1, SIZE - 1, INTERIOR, 1, size);
         scaledRun(dc, x, y, 0, 1, 1, INTERIOR, size);
@@ -33,17 +33,17 @@ module GoalBadge {
         var fillTop = y + 1 + INTERIOR - fill;
         if (fill > 0) { scaledRun(dc, x, y, 1, fillTop - y, INTERIOR, fill, size); }
         // Switch ink once, even if the level crosses a gap between strokes.
-        var firstDark = fillTop < y + 2 ? y + 2 : fillTop;
+        var firstLight = fillTop < y + 2 ? y + 2 : fillTop;
         for (var i = 0; i < glyph.size(); i++) {
             var row = y + 2 + i;
-            if (row == firstDark) {
-                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            if (row == firstLight) {
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             }
             var runs = glyph[i];
             for (var j = 0; j < runs.size(); j += 2) {
                 scaledRun(dc, x, y, runs[j], row - y, runs[j + 1], 1, size);
             }
         }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
     }
 }

@@ -27,7 +27,7 @@ class FloorsComplication {
         var size = label.length() == 3 ? 18 : ActivityCell.ICON_SIZE;
         GoalBadge.drawSized(dc, x + (left - x - size) / 2, y + (ActivityCell.HEIGHT - size) / 2,
             GoalBadge.fillHeight(count, goal), STAIRS, size);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         ActivityText.draw(dc, left, y + 1, label);
     }
 }

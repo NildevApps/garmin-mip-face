@@ -34,6 +34,33 @@ module ActivityText {
             hour ? y : y + 1, label, w, h, 3);
     }
 
+    // Reserve the full unit and a pixel beside the clock before sizing the digits.
+    function drawHourDistance(dc, x, y, label) {
+        var split = label.length() - 2;
+        var value = label.substring(0, split);
+        var unit = label.substring(split, label.length());
+        var dot = value.find(".");
+        var count = split - (dot == null ? 0 : 1);
+        var space = 35 - 1 - BoldDigits.width(unit) - (dot == null ? 0 : 2);
+        var advance = space / count;
+        if (advance > 9) { advance = 9; }
+        if (advance < 7 || value.equals("--")) {
+            BoldDigits.draw(dc, x + (35 - BoldDigits.width(label)) / 2, y + 2, label);
+            return;
+        }
+        x += 1 + (space - count * advance) / 2;
+        for (var i = 0; i < split; i++) {
+            if (i == dot) {
+                dc.fillRectangle(x, y + 13, 1, 3);
+                x += 2;
+            } else {
+                drawSized(dc, x, y, value.substring(i, i + 1), advance - 1, 16, 1);
+                x += advance;
+            }
+        }
+        BoldDigits.draw(dc, x, y + 4, unit);
+    }
+
     function drawSized(dc, x, top, label, w, h, gap) {
         for (var i = 0; i < label.length(); i++) {
             var offset = 3 * CHARACTERS.find(label.substring(i, i + 1));

@@ -171,16 +171,16 @@ function batteryBoldGlyphs(logger) {
     var chars = battery.CHARS;
     for (var i = 0; i < chars.length(); i++) {
         var glyph = chars.substring(i, i + 1);
-        var white = new BatteryCanvas(23, 69, 13, 7);
-        battery.drawLabel(white, 29, 72, glyph, 78);
-        Test.assert(white.points > 0);
-        Test.assert(!white.mixedPoints);
-        Test.assertEqual(Graphics.COLOR_WHITE, white.pointColor);
         var black = new BatteryCanvas(23, 69, 13, 7);
-        battery.drawLabel(black, 29, 72, glyph, 67);
-        Test.assertEqual(white.points, black.points);
+        battery.drawLabel(black, 29, 72, glyph, 78);
+        Test.assert(black.points > 0);
         Test.assert(!black.mixedPoints);
         Test.assertEqual(Graphics.COLOR_BLACK, black.pointColor);
+        var white = new BatteryCanvas(23, 69, 13, 7);
+        battery.drawLabel(white, 29, 72, glyph, 67);
+        Test.assertEqual(black.points, white.points);
+        Test.assert(!white.mixedPoints);
+        Test.assertEqual(Graphics.COLOR_WHITE, white.pointColor);
     }
     return true;
 }
@@ -207,32 +207,32 @@ function batteryDrawing(logger) {
     }
     // When the level crosses a line of text, all glyph pixels still have
     // the same polarity, including the longest day estimate.
-    var dark = new BatteryCanvas(20, 52, 19, 41);
-    battery.drawLabel(dark, 29, 72, "999d", 73);
-    Test.assert(!dark.mixedPoints);
-    Test.assertEqual(Graphics.COLOR_WHITE, dark.pointColor);
-    Test.assertEqual(1, dark.rectangles);
     var light = new BatteryCanvas(20, 52, 19, 41);
-    battery.drawLabel(light, 29, 72, "999d", 71);
+    battery.drawLabel(light, 29, 72, "999d", 73);
     Test.assert(!light.mixedPoints);
     Test.assertEqual(Graphics.COLOR_BLACK, light.pointColor);
     Test.assertEqual(1, light.rectangles);
+    var dark = new BatteryCanvas(20, 52, 19, 41);
+    battery.drawLabel(dark, 29, 72, "999d", 71);
+    Test.assert(!dark.mixedPoints);
+    Test.assertEqual(Graphics.COLOR_WHITE, dark.pointColor);
+    Test.assertEqual(1, dark.rectangles);
     // At the exact cutout edges the overlay must disappear.
     var full = new BatteryCanvas(20, 52, 19, 41);
     battery.drawLabel(full, 29, 72, "999d", 54);
     Test.assertEqual(0, full.rectangles);
-    Test.assertEqual(Graphics.COLOR_BLACK, full.pointColor);
+    Test.assertEqual(Graphics.COLOR_WHITE, full.pointColor);
     var empty = new BatteryCanvas(20, 52, 19, 41);
     battery.drawLabel(empty, 29, 72, "999d", 90);
     Test.assertEqual(0, empty.rectangles);
-    Test.assertEqual(Graphics.COLOR_WHITE, empty.pointColor);
+    Test.assertEqual(Graphics.COLOR_BLACK, empty.pointColor);
     // Disabled background: only the battery frame and terminal are drawn,
     // regardless of charge percentage; the estimate remains visible.
     var noFill = new BatteryCanvas(3, 49, 19, 80);
     battery.drawValues(noFill, 3, 49, 19, 63, 100, 16.5, false, 0, false);
     Test.assertEqual(2, noFill.rectangles);
     Test.assert(!noFill.mixedPoints);
-    Test.assertEqual(Graphics.COLOR_WHITE, noFill.pointColor);
+    Test.assertEqual(Graphics.COLOR_BLACK, noFill.pointColor);
     return true;
 }
 
@@ -259,10 +259,10 @@ function batteryVisibleLevel(logger) {
             var expected = BatteryData.fillHeight(percent, interior);
             var visibleRows = 0;
             for (var row = bodyY + scale; row < bottom; row++) {
-                var white = row >= bottom - expected;
-                Test.assertEqual(white, canvas.leftRail[row - y] == Graphics.COLOR_WHITE);
-                Test.assertEqual(white, canvas.rightRail[row - y] == Graphics.COLOR_WHITE);
-                if (white) { visibleRows++; }
+                var black = row >= bottom - expected;
+                Test.assertEqual(black, canvas.leftRail[row - y] == Graphics.COLOR_BLACK);
+                Test.assertEqual(black, canvas.rightRail[row - y] == Graphics.COLOR_BLACK);
+                if (black) { visibleRows++; }
             }
             Test.assertEqual(expected, visibleRows);
             Test.assert(visibleRows >= previous);

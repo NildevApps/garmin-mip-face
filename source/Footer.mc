@@ -85,7 +85,6 @@ class Footer {
                 var x = WeatherField.RIGHT - width;
                 drawRelief(dc, weather, x, ReliefPolicy.WIND, w);
                 x += fieldWidth(w);
-                dc.fillRectangle(x + 1, TOP, 1, WeatherField.ICON_HEIGHT);
                 drawRelief(dc, weather, x + 3, ReliefPolicy.RAIN, r);
                 return width;
             }
@@ -115,7 +114,7 @@ class Footer {
     }
 
     function drawStatus(dc, stamp, weather, room) {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         if (mode == 0) {
             var used = relief(dc, stamp, weather, room);
             if (used > 0) { return used; }

@@ -236,9 +236,6 @@ class TrainingRow {
             drawCell(dc, x + slot * (ActivityCell.WIDTH + 1), y, id,
                 label(id, info, now), slot == focus);
         }
-        if (pair[0] != TrainingMetrics.EMPTY && pair[1] != TrainingMetrics.EMPTY) {
-            dc.fillRectangle(x + ActivityCell.WIDTH, y, 1, ActivityCell.HEIGHT);
-        }
     }
 
     function drawCell(dc, x, y, id, text, selected) {
@@ -246,19 +243,22 @@ class TrainingRow {
     }
 
     function drawField(dc, x, y, id, text, selected, hour) {
-
         var width = hour ? 35 : ActivityCell.WIDTH;
         var height = hour ? 16 : ActivityCell.HEIGHT;
-        if (selected) { dc.fillRectangle(x, y, width, height); }
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        if (selected) {
+            dc.fillRectangle(x, y, width, height);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        }
         if (id == TrainingMetrics.EMPTY) { return; }
-        dc.setColor(selected ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         if (id == TrainingMetrics.SECONDS || id == TrainingMetrics.DISTANCE) {
             if (id == TrainingMetrics.SECONDS) {
                 ActivityText.drawSeconds(dc, x, y, text, hour);
+            } else if (hour) {
+                ActivityText.drawHourDistance(dc, x, y, text);
             } else {
                 BoldDigits.draw(dc, x + (width - BoldDigits.width(text)) / 2, y + (height - BoldDigits.HEIGHT) / 2, text);
             }
-            if (selected) { dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK); }
             return;
         }
         var compact = hour || id == TrainingMetrics.DAYS || (text.length() > 3 && id != TrainingMetrics.WEEK);
@@ -279,6 +279,5 @@ class TrainingRow {
         }
         if (compact) { BoldDigits.draw(dc, left, y + (height - BoldDigits.HEIGHT) / 2, text); }
         else { ActivityText.draw(dc, left, y + 1, text); }
-        if (selected) { dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK); }
     }
 }

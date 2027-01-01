@@ -34,7 +34,7 @@ class StepsComplication {
         var left = x + ActivityCell.ROW_WIDTH - RIGHT_INSET - ActivityText.width(label);
         // Keep a two-pixel gutter even for a six-digit day.
         var minLeft = x + BADGE_X + ActivityCell.ICON_SIZE + 2;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         ActivityText.draw(dc, left < minLeft ? minLeft : left, y + 1, label);
     }
 }

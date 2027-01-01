@@ -32,7 +32,7 @@ function activityValues(logger) {
     return true;
 }
 
-// Capture a full activity cell with 64-bit row masks.
+// Set bits represent ink against the cell's background.
 (:test)
 class ActivityCanvas {
     var metrics;
@@ -56,7 +56,7 @@ class ActivityCanvas {
     function drawPoint(x, y) {
         Test.assert(x >= 0 && x < ActivityCell.WIDTH && y >= 0 && y < ActivityCell.HEIGHT);
         var mask = 1l << x;
-        rows[y] = white ? rows[y] | mask : rows[y] & ~mask;
+        rows[y] = white ? rows[y] & ~mask : rows[y] | mask;
     }
     function fillRectangle(x, y, width, height) {
         for (var i = 0; i < height; i++) {
@@ -82,7 +82,7 @@ function stairsInversion(logger) {
             var changed = (y >= 11 - fill && y < 11) ? 0x7fel : 0l;
             Test.assertEqual(changed, canvas.rows[y] ^ empty.rows[y]);
         }
-        Test.assert(canvas.white);
+        Test.assert(!canvas.white);
     }
     return true;
 }
@@ -120,7 +120,7 @@ class StepsCanvas {
             Test.assert(x >= 7 && x + width <= 7 + ActivityCell.ICON_SIZE);
             badge.fillRectangle(x - 7, y - 1, width, height);
         } else {
-            Test.assert(badge.white && x >= 7 + ActivityCell.ICON_SIZE + 2);
+            Test.assert(!badge.white && x >= 7 + ActivityCell.ICON_SIZE + 2);
             Test.assert(y >= 1 && y + height <= ActivityCell.HEIGHT);
             if (x + width - 1 > right) { right = x + width - 1; }
             Test.assert(right < ActivityCell.ROW_WIDTH);

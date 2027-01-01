@@ -88,7 +88,7 @@ class BatteryComplication {
         var fill = backgroundEnabled ? BatteryData.fillHeight(percent, interior) : 0;
         var fillTop = bottom - fill;
 
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         dc.fillRectangle(centerX - capWidth / 2, y, capWidth, capHeight);
         dc.drawRectangle(x, bodyY, width, bodyHeight);
         // Fill the entire interior between the outline strokes. The outer
@@ -106,7 +106,7 @@ class BatteryComplication {
             drawLabel(dc, centerX, bodyY + bodyHeight / 2, BatteryData.daysText(days), fillTop);
             drawSolar(dc, x, y + height + edge * 3, width, BatteryData.solarBars(solar));
         }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
     }
 
     // The Instinct cannot rotate drawText. These 7x13 bitmap columns
@@ -120,10 +120,10 @@ class BatteryComplication {
         var top = cy - length / 2;
         var filled = BatteryData.labelFilled(fillTop, cy);
         if (BatteryData.labelTransition(fillTop, top - 1, top + length + 1)) {
-            dc.setColor(filled ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(filled ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(cx - 7, top - 1, 15, length + 2);
         }
-        dc.setColor(filled ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(filled ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < label.length(); i++) {
             var offset = 7 * CHARS.find(label.substring(i, i + 1));
             var bottom = top + length - 1 - i * 9;
@@ -141,8 +141,8 @@ class BatteryComplication {
         var r = width / 4;
         var q = r / 3;
         var filled = BatteryData.labelFilled(fillTop, cy);
-        var background = filled ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
-        var foreground = filled ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE;
+        var background = filled ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE;
+        var foreground = filled ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
         dc.setColor(background, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(cx - r, cy - r, r * 2 + 1, r * 2 + 1);
         dc.setColor(foreground, Graphics.COLOR_TRANSPARENT);
@@ -162,7 +162,7 @@ class BatteryComplication {
         var diagonalOuter = ray - 1;
         var cx = x + ray;
         var cy = y + ray;
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.drawCircle(cx, cy, radius);
         dc.drawLine(cx, cy - inner, cx, cy - ray);
         dc.drawLine(cx, cy + inner, cx, cy + ray);

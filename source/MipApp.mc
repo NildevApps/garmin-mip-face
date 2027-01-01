@@ -27,7 +27,7 @@ class MipApp extends Application.AppBase {
     }
 }
 
-// Native pixels on the 176px MIP display. A one-pixel divider separates cells.
+// Native pixels on the 176px MIP display. Leave a one-pixel gap between cells.
 module ActivityCell {
     const WIDTH = 47;
     const ROW_WIDTH = 2 * WIDTH + 1;
@@ -115,7 +115,7 @@ class MipFace extends WatchUi.WatchFace {
         var y = hour ? HOUR_Y : ACTIVITY_Y + 2 * ActivityCell.PITCH;
         var digits = (Time.now().value() % 60).format("%02d");
         dc.setClip(x, y, hour ? 35 : ActivityCell.WIDTH, hour ? 16 : ActivityCell.HEIGHT);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         dc.clear();
         ActivityText.drawSeconds(dc, x, y, digits, hour);
         dc.clearClip();
@@ -127,13 +127,14 @@ class MipFace extends WatchUi.WatchFace {
         var clock = Gregorian.info(now, Time.FORMAT_SHORT);
         var displayWidth = dc.getWidth();
         var displayHeight = dc.getHeight();
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         dc.clear();
         if (focus == null) {
             weather.update(now.value());
             footer.update(now.value(), weather);
         }
         sky.draw(dc, now.value(), clock);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         if (focus == null) { secondClock.draw(dc, now); }
         // Battery slot in the 176-unit design grid; resolve against actual
         // display dimensions rather than the physical watch case diameter.
@@ -142,23 +143,24 @@ class MipFace extends WatchUi.WatchFace {
             displayHeight * BATTERY_SLOT_Y / DESIGN_GRID_SIZE,
             displayWidth * BATTERY_SLOT_WIDTH / DESIGN_GRID_SIZE,
             displayHeight * BATTERY_SLOT_HEIGHT / DESIGN_GRID_SIZE);
-        primaryClock.drawValues(dc,
-            displayWidth * PRIMARY_CLOCK_X / DESIGN_GRID_SIZE,
-            displayHeight * PRIMARY_CLOCK_Y / DESIGN_GRID_SIZE,
-            displayWidth * 51 / DESIGN_GRID_SIZE,
-            displayHeight * 97 / DESIGN_GRID_SIZE,
-            clock.hour, clock.min);
+        var clockX = displayWidth * PRIMARY_CLOCK_X / DESIGN_GRID_SIZE;
+        var clockY = displayHeight * PRIMARY_CLOCK_Y / DESIGN_GRID_SIZE;
+        var clockWidth = displayWidth * 51 / DESIGN_GRID_SIZE;
+        var clockHeight = displayHeight * 97 / DESIGN_GRID_SIZE;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(clockX - 2, clockY - 2, clockWidth + 4, clockHeight + 4, 4);
+        primaryClock.drawValues(dc, clockX, clockY, clockWidth, clockHeight, clock.hour, clock.min);
 
-        var divider = ACTIVITY_X + ActivityCell.WIDTH;
+        var rightCell = ACTIVITY_X + ActivityCell.WIDTH + 1;
         var activity = (Toybox has :ActivityMonitor && ActivityMonitor has :getInfo)
             ? ActivityMonitor.getInfo() : null;
         heartRate.draw(dc, ACTIVITY_X, ACTIVITY_Y);
-        floors.draw(dc, divider + 1, ACTIVITY_Y, activity);
-        dc.fillRectangle(divider, ACTIVITY_Y, 1, ActivityCell.HEIGHT);
+        floors.draw(dc, rightCell, ACTIVITY_Y, activity);
         var pitch = ActivityCell.PITCH;
         var stepsY = ACTIVITY_Y + pitch;
         steps.draw(dc, ACTIVITY_X, stepsY, activity);
         training.draw(dc, ACTIVITY_X, stepsY + pitch, metrics, focus, activity, now.value());
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         var delta = focus == null ? footer.alert(now.value()) : null;
         if (delta != null) {
             var direction = delta > 0 ? 1 : -1;
@@ -167,6 +169,7 @@ class MipFace extends WatchUi.WatchFace {
         } else {
             training.drawField(dc, ACTIVITY_X, HOUR_Y, metrics[2],
                 training.label(metrics[2], activity, now.value()), focus == 2, true);
+            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         }
         if (focus == null) {
             secondsSlot = null;

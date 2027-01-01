@@ -104,6 +104,31 @@ function trainingCellBounds(logger) {
 }
 
 (:test)
+function distanceHourBounds(logger) {
+    var row = new TrainingRow();
+    var labels = ["2.5km", "12.3km", "99.9km", "99.9mi", "100km"];
+    for (var i = 0; i < labels.size(); i++) {
+        var canvas = new ActivityCanvas();
+        row.drawField(canvas, 0, 0, TrainingMetrics.DISTANCE, labels[i], false, true);
+        var unit = new ActivityCanvas();
+        BoldDigits.draw(unit, 0, 0, labels[i].substring(labels[i].length() - 2, labels[i].length()));
+        var right = 34;
+        while (right > 0 && (canvas.rows[15] & (1l << right)) == 0) { right--; }
+        var start = right - (i == 3 ? 9 : 10);
+        Test.assert(start > 0 && canvas.rows[0] != 0l);
+        for (var y = 0; y < ActivityCell.HEIGHT; y++) {
+            Test.assertEqual(0l, canvas.rows[y] & 1l);
+            Test.assertEqual(0l, canvas.rows[y] >> 35);
+            if (y >= 16) { Test.assertEqual(0l, canvas.rows[y]); }
+            if (y >= 4 && y < 16) {
+                Test.assertEqual(unit.rows[y - 4], canvas.rows[y] >> start);
+            }
+        }
+    }
+    return true;
+}
+
+(:test)
 function secondsBounds(logger) {
     var row = new TrainingRow();
     for (var slot = 0; slot < 2; slot++) {

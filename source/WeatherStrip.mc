@@ -269,7 +269,7 @@ class WeatherStrip {
     }
 
     function drawFields(dc, outside, rain, icon, adaptive, extra) {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         var x = drawReading(dc, LEFT, outsideIcon, outside);
         x = drawReading(dc, x + GAP + extra, RAIN, rain);
         drawReading(dc, x + GAP + extra, icon, adaptive);

@@ -10,7 +10,6 @@ class Footer {
     private var pressureData;
     private var alertEnabled;
     private var mode;
-    private var priority;
     private var format;
     private var fallback;
     const FORECAST_INTERVAL = 10 * 60;
@@ -26,9 +25,8 @@ class Footer {
     function reload() {
         alertEnabled = Toybox.Application.Properties.getValue("pressureAlert");
         mode = FooterSettings.selected(0);
-        priority = FooterSettings.selected(1);
-        format = FooterSettings.selected(2);
-        fallback = FooterSettings.selected(3);
+        format = FooterSettings.selected(1);
+        fallback = FooterSettings.selected(2);
     }
 
     function dateText(clock) {
@@ -73,28 +71,19 @@ class Footer {
         BoldDigits.draw(dc, x + INSET, TOP, text);
     }
 
-    function relief(dc, stamp, weather, room) {
+    function relief(dc, stamp, weather) {
         if (!weather.windy && !weather.raining) { return 0; }
-        var wind = windAt != null && windAt > stamp;
-        var rain = rainAt != null && rainAt > stamp;
-        if (wind && rain) {
+        if (weather.windy && weather.raining) {
             var w = ReliefPolicy.countdown(windAt, stamp);
             var r = ReliefPolicy.countdown(rainAt, stamp);
             var width = fieldWidth(w) + fieldWidth(r) + 3;
-            if (width <= room) {
-                var x = WeatherField.RIGHT - width;
-                drawRelief(dc, weather, x, ReliefPolicy.WIND, w);
-                x += fieldWidth(w);
-                drawRelief(dc, weather, x + 3, ReliefPolicy.RAIN, r);
-                return width;
-            }
+            var x = WeatherField.RIGHT - width;
+            drawRelief(dc, weather, x, ReliefPolicy.WIND, w);
+            x += fieldWidth(w);
+            drawRelief(dc, weather, x + 3, ReliefPolicy.RAIN, r);
+            return width;
         }
-        var kind = priority;
-        if (wind != rain) {
-            kind = wind ? ReliefPolicy.WIND : ReliefPolicy.RAIN;
-        } else if (weather.windy != weather.raining) {
-            kind = weather.windy ? ReliefPolicy.WIND : ReliefPolicy.RAIN;
-        }
+        var kind = weather.windy ? ReliefPolicy.WIND : ReliefPolicy.RAIN;
         var stampAt = kind == ReliefPolicy.WIND ? windAt : rainAt;
         var label = format == 1 ? ReliefPolicy.countdown(stampAt, stamp) : ReliefPolicy.clockText(stampAt, stamp);
         drawRelief(dc, weather, WeatherField.RIGHT - fieldWidth(label), kind, label);
@@ -116,7 +105,7 @@ class Footer {
     function drawStatus(dc, stamp, weather, room) {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         if (mode == 0) {
-            var used = relief(dc, stamp, weather, room);
+            var used = relief(dc, stamp, weather);
             if (used > 0) { return used; }
         }
         var useElevation = mode == 2 || (mode == 0 && fallback == 1);

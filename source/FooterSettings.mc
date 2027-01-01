@@ -3,9 +3,9 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 module FooterSettings {
-    const KEYS = ["footerMode", "reliefPriority", "reliefFormat", "footerFallback"];
-    const TITLES = ["Footer mode", "Relief priority", "Single relief time", "Calm weather"];
-    const OPTIONS = [["Adaptive", "Pressure", "Elevation"], ["Wind", "Rain"],
+    const KEYS = ["footerMode", "reliefFormat", "footerFallback"];
+    const TITLES = ["Footer mode", "Single relief time", "Calm weather"];
+    const OPTIONS = [["Adaptive", "Pressure", "Elevation"],
         ["Local clock", "Countdown"], ["Pressure", "Elevation"]];
 
     function selected(group) {

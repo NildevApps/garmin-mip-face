@@ -1,3 +1,4 @@
+import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Math;
 import Toybox.SensorHistory;
@@ -5,6 +6,7 @@ import Toybox.Time;
 import Toybox.Weather;
 
 module WeatherPolicy {
+    const CACHE_KEY = "weatherObservationV1";
     const WIND_KMH = 15.0;
     const FEELS_DELTA = 3.0;
     const HIGH_UV = 6.0;
@@ -13,6 +15,7 @@ module WeatherPolicy {
     const HUMID_DELTA = 30.0;
     const BENCHMARKS = ["15 km/h", "3°C difference", "Index 6", "Below 25% or above 80%"];
     const HOUR = 3600;
+    const MAX_AGE = 24 * HOUR;
 
     function percent(value) {
         return value != null && value >= 0 && value <= 100;
@@ -64,7 +67,7 @@ module WeatherPolicy {
     // Keep them visible, but distinguish them from fresh observations.
     function displayable(current, now) {
         return current != null && (current.observationTime == null ||
-            now - current.observationTime.value() <= 24 * HOUR);
+            now - current.observationTime.value() <= MAX_AGE);
     }
 
     function rainPeak(hours, now) {
@@ -107,6 +110,8 @@ module WeatherField {
 }
 
 class WeatherStrip {
+
+    private var savedAt;
     // The first four icon IDs correspond to the four selectable comparisons.
     enum { WATCH_TEMP = 4, ELEVATION, OUTSIDE, RAIN, CLEAR, PARTLY_CLOUDY, CLOUDY, SNOW, THUNDER, FOG }
     // Nine-pixel row masks, least significant bit at left.
@@ -224,8 +229,21 @@ class WeatherStrip {
         outsideIcon = OUTSIDE;
         var values = null;
         var chosen = null;
-        stale = !WeatherPolicy.fresh(current, now);
-        if (WeatherPolicy.displayable(current, now)) {
+        var usable = WeatherPolicy.displayable(current, now);
+        var cached = null;
+        if (!usable || (current.temperature == null && current.windSpeed == null &&
+            current.condition == null && WeatherPolicy.rainChance(current) == null)) {
+            cached = Application.Storage.getValue(WeatherPolicy.CACHE_KEY);
+        }
+        if (cached instanceof Toybox.Lang.Array && cached.size() == 5 &&
+            cached[0] <= now && now - cached[0] <= WeatherPolicy.MAX_AGE) {
+            stale = true;
+            outside = cached[1];
+            outsideIcon = cached[2];
+            rain = cached[3];
+            values = cached[4] as Toybox.Lang.Array;
+        } else if (usable) {
+            stale = !WeatherPolicy.fresh(current, now);
             if (!stale) {
                 freshUntil = current.observationTime.value() + 90 * 60;
                 windy = ReliefPolicy.active(current, ReliefPolicy.WIND);
@@ -238,6 +256,15 @@ class WeatherStrip {
                 current.feelsLikeTemperature, current has :uvIndex ? current.uvIndex : null,
                 current.relativeHumidity];
             if (!stale) { chosen = WeatherPolicy.choose(values, outside, enabled, priority); }
+            if (outside != null && current.observationTime != null) {
+                var stamp = current.observationTime.value();
+                if (stamp <= now && stamp != savedAt) {
+                    savedAt = stamp;
+                    Application.Storage.setValue(WeatherPolicy.CACHE_KEY, [stamp, outside, outsideIcon, rain, values]);
+                }
+            }
+        } else {
+            stale = true;
         }
         needsRainForecast = rain == null;
         rainText = label(rain, "%");
@@ -272,7 +299,7 @@ class WeatherStrip {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         var x = drawReading(dc, LEFT, outsideIcon, outside);
         x = drawReading(dc, x + GAP + extra, RAIN, rain);
-        drawReading(dc, x + GAP + extra, icon, adaptive);
+        if (adaptive != null) { drawReading(dc, x + GAP + extra, icon, adaptive); }
     }
 
     function update(now) {
@@ -290,7 +317,13 @@ class WeatherStrip {
         var rain = needsRainForecast && forecastRain != null ? forecastRain : rainText;
         var room = availableWidth(outsideText, rain, adaptiveText);
         var used = footer.drawStatus(dc, now, self, room);
-        drawFields(dc, outsideText, rain, adaptiveIcon, adaptiveText, (room - used) / 3);
+        if (used > room) {
+            // Give both countdowns the adaptive slot when five readings won't fit.
+            room += INSET + GAP + BoldDigits.width(adaptiveText);
+            drawFields(dc, outsideText, rain, adaptiveIcon, null, (room - used) / 2);
+        } else {
+            drawFields(dc, outsideText, rain, adaptiveIcon, adaptiveText, (room - used) / 3);
+        }
         if (stale && !outsideText.equals("--")) {
             // Dotted underline marks cached or undated outside conditions.
             for (var x = LEFT + 2; x < LEFT + INSET + BoldDigits.width(outsideText); x += 3) {

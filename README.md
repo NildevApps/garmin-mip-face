@@ -49,13 +49,20 @@ qualify. Turn off all four toggles to keep the selected reading in place.
 
 Current conditions refresh every five minutes, or every minute when the
 observations are missing or stale. A dotted underline under the outside
-reading marks cached or undated conditions. The rain percentage uses
+reading marks cached or undated conditions. If Garmin stops returning
+conditions, the watch can show the last saved temperature and related
+readings for up to 24 hours from observation, even after a restart.
+Saved readings never trigger countdowns. The rain percentage uses
 Garmin's current chance of precipitation when available, otherwise the
 three-hour forecast peak. Hourly forecasts are requested at most once
 every ten minutes, when that rain fallback is needed or the adaptive
 footer detects fresh rain or wind of at least 15 km/h. For each active condition, the footer
 keeps the start time of the first two consecutive calm hours. The countdown
-uses the watch clock between forecast checks.
+uses the watch clock between forecast checks. When both conditions are
+active, the adaptive footer shows wind and rain countdowns side by side.
+Each missing or expired estimate displays `--`.
+If space is tight, they temporarily take the adaptive reading's space.
+The single relief time setting applies when only one estimate is shown.
 
 For pixel checks, open the [native-resolution simulator](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=off) at 100% browser zoom. The scaled desktop can make thin lines look uneven.
 

@@ -154,3 +154,88 @@ function currentRainChance(logger) {
     Test.assert(WeatherPolicy.rainChance(current) == null);
     return true;
 }
+
+(:test)
+class StripFixture extends WeatherStrip {
+    var readings;
+    function initialize() { WeatherStrip.initialize(); readings = []; }
+    function drawReading(dc, x, icon, text) {
+        readings.add(text);
+        return WeatherStrip.drawReading(dc, x, icon, text);
+    }
+}
+
+(:test)
+class WetObservation extends ForecastFixture {
+    var observationTime;
+    var temperature = -12;
+    var feelsLikeTemperature = -12;
+    var relativeHumidity = 100;
+    function initialize(now) {
+        ForecastFixture.initialize(now, 32, Toybox.Weather.CONDITION_RAIN, 100);
+        observationTime = forecastTime;
+    }
+}
+
+(:test)
+class WetFooter extends Footer {
+    var labels;
+    function initialize() { Footer.initialize(); labels = []; }
+    function forecast() {
+        return [reliefHour(136000, 5, Toybox.Weather.CONDITION_RAIN, 100),
+            reliefHour(139600, 5, Toybox.Weather.CONDITION_CLEAR, 0),
+            reliefHour(143200, 5, Toybox.Weather.CONDITION_CLEAR, 0)];
+    }
+    function drawRelief(dc, weather, x, kind, text) {
+        labels.add(text);
+        Footer.drawRelief(dc, weather, x, kind, text);
+    }
+}
+
+(:test)
+function weatherDualCountdownAndOfflineCache(logger) {
+    var key = WeatherPolicy.CACHE_KEY;
+    var storage = Toybox.Application.Storage.getValue(key);
+    var modeKey = FooterSettings.KEYS[0];
+    var mode = Toybox.Application.Properties.getValue(modeKey);
+    try {
+        Toybox.Application.Properties.setValue(modeKey, 0);
+        var dc = Toybox.Graphics.createBufferedBitmap({:width => 176, :height => 176}).get().getDc();
+        var strip = new StripFixture();
+        var footer = new WetFooter();
+        strip.refresh(100000, new WetObservation(100000));
+        footer.update(100000, strip);
+        strip.draw(dc, 100000, footer);
+        Test.assertEqual(2, footer.labels.size());
+        Test.assertEqual("10h", footer.labels[0]);
+        Test.assertEqual("11h", footer.labels[1]);
+        Test.assertEqual(2, strip.readings.size());
+
+        // Both active conditions remain visible even if one or both estimates expire.
+        footer.labels = [];
+        footer.relief(dc, 136000, strip);
+        Test.assertEqual(2, footer.labels.size());
+        Test.assertEqual("--", footer.labels[0]);
+        Test.assertEqual("1h", footer.labels[1]);
+        footer.labels = [];
+        footer.relief(dc, 139600, strip);
+        Test.assertEqual(2, footer.labels.size());
+        Test.assertEqual("--", footer.labels[0]);
+        Test.assertEqual("--", footer.labels[1]);
+
+        strip = new StripFixture();
+        strip.refresh(107200, null);
+        Test.assert(!strip.windy && !strip.raining);
+        strip.draw(dc, 107200, footer);
+        Test.assertEqual("-12°", strip.readings[0]);
+        Test.assertEqual("100%", strip.readings[1]);
+        strip.refresh(186401, null);
+        strip.draw(dc, 186401, footer);
+        Test.assertEqual("--", strip.readings[3]);
+    } finally {
+        if (storage == null) { Toybox.Application.Storage.deleteValue(key); }
+        else { Toybox.Application.Storage.setValue(key, storage); }
+        Toybox.Application.Properties.setValue(modeKey, mode);
+    }
+    return true;
+}

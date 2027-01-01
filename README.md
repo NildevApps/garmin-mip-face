@@ -9,7 +9,8 @@ already in use swaps the two fields. **Empty** can be used more than once.
 **BACK** cancels an edit or leaves the editor. In the simulator use
 **Settings → Trigger App Settings**.
 
-The hour field defaults to Garmin's total distance since midnight in km.
+The hour field defaults to Garmin's total distance since midnight,
+shown in km or mi according to the watch’s distance setting.
 Left and Right default to elapsed time since the last completed activity
 and Garmin's remaining recovery time. The face also offers
 

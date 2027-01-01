@@ -55,14 +55,14 @@ class TrainingEditor extends WatchUi.View {
         var action = !editing ? "GPS EDIT" : (swap ? "GPS SWAP" : "GPS SAVE");
         dc.drawText(69, 0, Graphics.FONT_XTINY, editing ? "METRIC" : "SLOT", Graphics.TEXT_JUSTIFY_CENTER);
         // Up/down chevrons flank the control that the buttons currently change.
-        var arrowsY = editing ? 138 : 24;
+        var arrowsY = editing ? 142 : 24;
         var arrowsX = editing ? 23 : 42;
         for (var i = 0; i < 4; i++) {
             dc.fillRectangle(arrowsX - i, arrowsY + i, i * 2 + 1, 1);
             dc.fillRectangle((editing ? 153 : 96) - i, arrowsY + 6 - i, i * 2 + 1, 1);
         }
         dc.drawText(69, 18, Graphics.FONT_TINY, slot == 2 ? "Hour" : (slot == 0 ? "Left" : "Right"), Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(88, 132, Graphics.FONT_TINY, name, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(88, 136, Graphics.FONT_TINY, name, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(88, 151, FaceText.FONT, action, Graphics.TEXT_JUSTIFY_CENTER);
     }

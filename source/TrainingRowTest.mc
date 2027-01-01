@@ -77,6 +77,8 @@ function trainingCellBounds(logger) {
     var row = new TrainingRow();
     for (var id = 0; id < TrainingMetrics.KEYS.size(); id++) {
         var labels = [id == TrainingMetrics.WEEK ? "9999" : "999", "--"];
+        if (id == TrainingMetrics.SECONDS) { labels = ["00", "59"]; }
+        if (id == TrainingMetrics.DISTANCE) { labels = ["12.3km", "99.9mi"]; }
         for (var k = 0; k < labels.size(); k++) {
             var normal = new ActivityCanvas();
             normal.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
@@ -87,11 +89,35 @@ function trainingCellBounds(logger) {
             var left = ActivityCell.WIDTH - 1 - ((id == TrainingMetrics.DISTANCE || id == TrainingMetrics.DAYS) ? BoldDigits.width(labels[k]) : ActivityText.width(labels[k]));
 
             for (var y = 0; y < ActivityCell.HEIGHT; y++) {
-                Test.assertEqual(0l, normal.rows[y] & (1l << (left - 1)));
+                if (id == TrainingMetrics.SECONDS || id == TrainingMetrics.DISTANCE) {
+                    Test.assertEqual(0l, normal.rows[y] & 31l);
+                } else {
+                    Test.assertEqual(0l, normal.rows[y] & (1l << (left - 1)));
+                }
                 Test.assertEqual(0l, normal.rows[y] & (1l << (ActivityCell.WIDTH - 1)));
                 Test.assertEqual(((1l << ActivityCell.WIDTH) - 1), normal.rows[y] ^ focused.rows[y]);
             }
             Test.assert(focused.white);
+        }
+    }
+    return true;
+}
+
+(:test)
+function secondsBounds(logger) {
+    var row = new TrainingRow();
+    for (var slot = 0; slot < 2; slot++) {
+        var hour = slot == 1;
+        var canvas = new ActivityCanvas();
+        row.drawField(canvas, 0, 0, TrainingMetrics.SECONDS, "88", false, hour);
+        var width = hour ? 35 : ActivityCell.WIDTH;
+        var height = hour ? 16 : ActivityCell.HEIGHT;
+        var margin = hour ? 4 : 6;
+        var allowed = ((1l << (width - 2 * margin)) - 1) << margin;
+        for (var y = 0; y < ActivityCell.HEIGHT; y++) {
+            var ink = canvas.rows[y];
+            Test.assertEqual(ink, ink & allowed);
+            Test.assertEqual(hour ? y < height : (y > 0 && y < height - 1), ink != 0l);
         }
     }
     return true;
@@ -146,9 +172,10 @@ function trainingEdits(logger) {
 
 (:test)
 function fieldFormatting(logger) {
-    Test.assertEqual("0.0", TrainingMetrics.distanceText(0));
-    Test.assertEqual("12.3", TrainingMetrics.distanceText(1234000));
-    Test.assertEqual("--", TrainingMetrics.distanceText(null));
+    Test.assertEqual("0.0km", TrainingMetrics.distanceText(0, false));
+    Test.assertEqual("12.3km", TrainingMetrics.distanceText(1234000, false));
+    Test.assertEqual("1.0mi", TrainingMetrics.distanceText(160934, true));
+    Test.assertEqual("--km", TrainingMetrics.distanceText(null, false));
     Test.assertEqual("23:09", TrainingMetrics.raceText(1389));
     Test.assertEqual("3h45", TrainingMetrics.raceText(13500));
     Test.assertEqual("16:05", TrainingMetrics.eventText("4:05 PM"));
@@ -168,7 +195,7 @@ function allDataFields(logger) {
     for (var i = 0; i < TrainingMetrics.KEYS.size(); i++) {
         logger.debug(TrainingMetrics.title(i));
         var label = row.label(i, Toybox.ActivityMonitor.getInfo(), now);
-        Test.assert(BoldDigits.width(label) <= 26);
+        Test.assert(BoldDigits.width(label) <= (i == TrainingMetrics.DISTANCE ? 35 : 26));
         row.drawCell(dc, 0, 0, i, label, false);
         row.drawField(dc, 0, 0, i, label, true, true);
     }

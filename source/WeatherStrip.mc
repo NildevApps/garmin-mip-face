@@ -91,8 +91,8 @@ module WeatherPolicy {
 }
 
 module WeatherField {
-    const TOP = 140;
-    const RIGHT = 161;
+    const TOP = 144;
+    const RIGHT = 158;
     const ICON_HEIGHT = 13;
 
     function drawIcon(dc, x, y, rows, width) {
@@ -252,9 +252,10 @@ class WeatherStrip {
 
     function setForecastRain(value) { forecastRain = label(value, "%"); }
 
-    const LEFT = 15;
-    const INSET = 10;
-    const GAP = 2;
+    // Keep the lower corners inside the curved bezel at y=156.
+    const LEFT = 18;
+    const INSET = 9;
+    const GAP = 1;
 
     function availableWidth(outside, rain, adaptive) {
         return WeatherField.RIGHT - LEFT - 3 * (INSET + GAP)
@@ -262,7 +263,7 @@ class WeatherStrip {
     }
 
     function drawReading(dc, x, icon, text) {
-        WeatherField.drawIcon(dc, x, WeatherField.TOP, glyph(icon), INSET - 2);
+        WeatherField.drawIcon(dc, x, WeatherField.TOP, glyph(icon), INSET - 1);
         BoldDigits.draw(dc, x + INSET, WeatherField.TOP, text);
         return x + INSET + BoldDigits.width(text);
     }
@@ -272,7 +273,6 @@ class WeatherStrip {
         var x = drawReading(dc, LEFT, outsideIcon, outside);
         x = drawReading(dc, x + GAP + extra, RAIN, rain);
         drawReading(dc, x + GAP + extra, icon, adaptive);
-        dc.drawLine(0, 156, dc.getWidth() - 1, 156);
     }
 
     function update(now) {
@@ -293,7 +293,7 @@ class WeatherStrip {
         drawFields(dc, outsideText, rain, adaptiveIcon, adaptiveText, (room - used) / 3);
         if (stale && !outsideText.equals("--")) {
             // Dotted underline marks cached or undated outside conditions.
-            for (var x = LEFT; x < LEFT + INSET + BoldDigits.width(outsideText); x += 3) {
+            for (var x = LEFT + 2; x < LEFT + INSET + BoldDigits.width(outsideText); x += 3) {
                 dc.drawPoint(x, WeatherField.TOP + WeatherField.ICON_HEIGHT + 1);
             }
         }

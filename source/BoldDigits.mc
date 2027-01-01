@@ -3,8 +3,8 @@ module BoldDigits {
     const WIDTH = 5;
     const HEIGHT = 12;
     const DASH = 10;
-    const SYMBOLS = "0123456789-hmdk+.:°%<";
-    const COLUMNS = "7fcfffc07c077fcc08c0cffffffc00f04f87cc3c7fc3cc07c47c47fff7bc3f03f838cffffffc7fc7fc47fc77877fcfff847847783c07f873f707f00f78cfff87387378c83cc43c43fff7fc0c00c00c00c00c0ffffff030ff0fe0ff0010ff0010ff07e0ff0810ffffffffffff180360c300c00c03f00c00c0c00c0000000000031831800000000000e01101100e000c0f30f0c0f0cf030c01e0330618c0c";
+    const SYMBOLS = "0123456789-hmdk+.:°%<i";
+    const COLUMNS = "7fcfffc07c077fcc08c0cffffffc00f04f87cc3c7fc3cc07c47c47fff7bc3f03f838cffffffc7fc7fc47fc77877fcfff847847783c07f873f707f00f78cfff87387378c83cc43c43fff7fc0c00c00c00c00c0ffffff030ff0fe0ff0010ff0010ff07e0ff0810ffffffffffff180360c300c00c03f00c00c0c00c0000000000031831800000000000e01101100e000c0f30f0c0f0cf030c01e0330618c0c000000ffbffb000";
 
     function advance(c) {
         return c.equals(":") || c.equals(".") ? 3 : 6;

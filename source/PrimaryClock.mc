@@ -11,35 +11,18 @@ module PrimaryClockGlyphs {
     const CLOCK_HEIGHT = HEIGHT * 2 + ROW_GAP;
     // Share identical scanlines to leave heap for settings and forecasts.
     // Each packed row below holds one digit, four indices per word, low byte first.
-    const MASKS = "03fff00ffffc1ffffe3fffff3f807f3f003f007e00007f00007f80007fc0007fe0007ff0007ff8007ffc007efc007e7c007e1c007e0c007e041ffffc3f00003f80001fc0000fe00007f00003fc0000fe00003f80001fc0000ff00003f80001fc0000fe00007f3fffe01fffe000fc00003f00001f80000fc00007e00fc3f00fc1f80fc0fc0fc07e0fc03f0fc00000003f03ffff0fffff1fffff1f800007e00003f00003f80001f80001fc00000fe00007f008000004000002000001fe000000000010000008000004000002000001000000c000002000001000000807fff803fe0000ffc0002000";
+    const MASKS = "00ffc003fff00ffffc1ffffe3fe1ff3f807f3f003f3fffff007e00007f00007f80007fc0007fe0007ff0007ff8007ffc007efc007e7c007e3c007e1c1ffffc3f00001f80000fc00007e00003f00001f80000fc00003f00001f80000fc00007e00003f00001f80000fc00007e00003f3fffc01fffc00fffc00fc3f00fc1f80fc0fc0fc07e0fc03f03ffff0fffff1fffff1fc00007f00003f80001fc0000fe00003f80001fc0000fe00007f00003f8";
     const ROWS = [
-        0x02020100, 0x05040303, 0x05050505, 0x05050505, 0x05050505, 0x05050505, 0x05050505, 0x03030405, 0x00010202,
-        0x09080706, 0x0d0c0b0a, 0x11100f0e, 0x06060612, 0x06060606, 0x06060606, 0x06060606, 0x13130606, 0x13131313,
-        0x02020100, 0x14140303, 0x14141414, 0x14141414, 0x18171615, 0x1b071a19, 0x1f1e1d1c, 0x03032120, 0x03030303,
-        0x02020100, 0x14140303, 0x14141414, 0x22141414, 0x22232322, 0x14141422, 0x14141414, 0x03031414, 0x00010202,
-        0x25060624, 0x27262625, 0x29282827, 0x2b2a2a29, 0x2d2c2c2b, 0x03030303, 0x2e2e0303, 0x2e2e2e2e, 0x2e2e2e2e,
-        0x03030303, 0x2f2f0303, 0x2f2f2f2f, 0x302f2f2f, 0x03323231, 0x14141403, 0x14141414, 0x03031414, 0x00010202,
-        0x02020100, 0x2f2f0303, 0x2f2f2f2f, 0x032f2f2f, 0x03030303, 0x05050403, 0x05050505, 0x03030405, 0x00010202,
-        0x03030303, 0x33140303, 0x2e2e1633, 0x35183434, 0x38373736, 0x07061a24, 0x261b2507, 0x39391c1c, 0x1e3a3a28,
-        0x02020100, 0x05040303, 0x05050505, 0x03040505, 0x03020203, 0x05050403, 0x05050505, 0x03030405, 0x00010202,
-        0x02020100, 0x05040303, 0x05050505, 0x03040505, 0x03030303, 0x14141403, 0x14141414, 0x03031414, 0x00010202
-    ];
-
-    // Original one-pixel recessed grooves, individually shaped to follow
-    // the lower strokes of each numeral. No stipple or external decoration.
-    const GROOVE_START = 22;
-    const GROOVE_HEIGHT = 12;
-    const GROOVES = [
-        0x3b3b3b3b, 0x3c3b3b3b, 0x3f3e3d3d,
-        0x40404040, 0x40404040, 0x3f184040,
-        0x44434241, 0x48474645, 0x3f494848,
-        0x3b3b3b3b, 0x3b3b3b3b, 0x3f383d3c,
-        0x3d3d4a3f, 0x3d3d3d3d, 0x3f3d3d3d,
-        0x3b3b3b3b, 0x3b3b3b3b, 0x3f383d3c,
-        0x48484848, 0x48484848, 0x3f4b4647,
-        0x40404c4c, 0x42424141, 0x44444343,
-        0x3b3b3b3b, 0x3c3b3b3b, 0x3f3e3d3d,
-        0x3b3b3b3b, 0x3b3b3b3b, 0x3f383d3c
+        0x03020100, 0x06050403, 0x06060606, 0x06060606, 0x06060606, 0x06060606, 0x06060606, 0x03040506, 0x00010203,
+        0x0b0a0908, 0x0f0e0d0c, 0x13121110, 0x08080808, 0x08080808, 0x08080808, 0x08080808, 0x14080808, 0x14141414,
+        0x03020100, 0x06050403, 0x15150606, 0x17161515, 0x1b1a1918, 0x1d1c1c08, 0x21201f1e, 0x07242322, 0x07070707,
+        0x03020100, 0x15151503, 0x15151515, 0x25151515, 0x26272726, 0x15151525, 0x15151515, 0x03151515, 0x00010203,
+        0x1c08081b, 0x1e1d1d1c, 0x281f1f1e, 0x2a292928, 0x2c2b2b2a, 0x07070707, 0x17170707, 0x17171717, 0x17171717,
+        0x07070707, 0x24240707, 0x24242424, 0x2d242424, 0x072f2f2e, 0x15151507, 0x15151515, 0x03071515, 0x00010203,
+        0x03020100, 0x06050403, 0x24240606, 0x07242424, 0x07070707, 0x06060507, 0x06060606, 0x03070506, 0x00010203,
+        0x07070707, 0x16150707, 0x17173016, 0x19311818, 0x331a1a32, 0x0908341b, 0x1d351c09, 0x37373636, 0x3938381f,
+        0x03020100, 0x06050403, 0x06060606, 0x07050606, 0x07030307, 0x06060507, 0x06060606, 0x03070506, 0x00010203,
+        0x03020100, 0x06050403, 0x06060606, 0x07050606, 0x07070707, 0x15151507, 0x15151515, 0x03071515, 0x00010203
     ];
 
     function unpack(words, index) {
@@ -49,23 +32,6 @@ module PrimaryClockGlyphs {
 
     function rowMask(digit, row) {
         return row < 0 || row >= HEIGHT ? 0 : unpack(ROWS, digit * HEIGHT + row);
-    }
-
-    function interiorMask(digit, row) {
-        var mask = rowMask(digit, row);
-        // Preserve a continuous solid one-pixel contour, including counters.
-        return mask & (mask << 1) & (mask >> 1)
-            & rowMask(digit, row - 1) & rowMask(digit, row + 1);
-    }
-
-    function grooveMask(digit, row) {
-        return row < GROOVE_START || row >= GROOVE_START + GROOVE_HEIGHT
-            ? 0 : unpack(GROOVES, digit * GROOVE_HEIGHT + row - GROOVE_START);
-    }
-
-    function machinedRowMask(digit, row) {
-        // The glyph tests verify that every groove lies inside the contour.
-        return rowMask(digit, row) & ~grooveMask(digit, row);
     }
 }
 
@@ -95,9 +61,9 @@ class PrimaryClock {
     function drawDigit(dc, x, y, width, height, digit) {
         for (var py = 0; py < height; py++) {
             var row = py * PrimaryClockGlyphs.HEIGHT / height;
-            var mask = PrimaryClockGlyphs.machinedRowMask(digit, row);
+            var mask = PrimaryClockGlyphs.rowMask(digit, row);
             // Scan runs on the original glyph grid before mapping them to
-            // display pixels. Native-size digits retain every groove pixel.
+            // display pixels.
             var start = 0;
             while (mask != 0) {
                 while ((mask & 1) == 0) {
@@ -111,15 +77,6 @@ class PrimaryClock {
                 }
                 var left = (start * width + PrimaryClockGlyphs.WIDTH - 1) / PrimaryClockGlyphs.WIDTH;
                 var right = (end * width + PrimaryClockGlyphs.WIDTH - 1) / PrimaryClockGlyphs.WIDTH;
-                // A narrow digit can otherwise lose a one-pixel internal
-                // groove when both sides map to the same display column.
-                if (width < PrimaryClockGlyphs.WIDTH && mask != 0 && right > left + 1) {
-                    var next = end;
-                    var remaining = mask;
-                    while ((remaining & 1) == 0) { remaining >>= 1; next++; }
-                    var nextLeft = (next * width + PrimaryClockGlyphs.WIDTH - 1) / PrimaryClockGlyphs.WIDTH;
-                    if (nextLeft == right) { right--; }
-                }
                 if (right > left) { dc.drawLine(x + left, y + py, x + right - 1, y + py); }
                 start = end;
             }

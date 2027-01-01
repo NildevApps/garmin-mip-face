@@ -24,6 +24,17 @@ module ActivityText {
     function width(label) { return label.length() * 9 - 1; }
 
     function draw(dc, x, top, label) {
+        drawSized(dc, x, top, label, 8, ActivityCell.HEIGHT - 2, 1);
+    }
+
+    function drawSeconds(dc, x, y, label, hour) {
+        var w = hour ? 12 : 16;
+        var h = hour ? 16 : ActivityCell.HEIGHT - 2;
+        drawSized(dc, x + ((hour ? 35 : ActivityCell.WIDTH) - 2 * w - 3) / 2,
+            hour ? y : y + 1, label, w, h, 3);
+    }
+
+    function drawSized(dc, x, top, label, w, h, gap) {
         for (var i = 0; i < label.length(); i++) {
             var offset = 3 * CHARACTERS.find(label.substring(i, i + 1));
             for (var row = 0; row < 9; row++) {
@@ -33,11 +44,14 @@ module ActivityText {
                     while ((bits & 1) == 0) { bits >>= 1; end--; }
                     var start = end;
                     while ((bits & 1) != 0) { bits >>= 1; start--; }
-                    dc.fillRectangle(start, top + row * 2, end - start, 2);
+                    var left = (start - x) * w / 8;
+                    var y = (row * h + 4) / 9;
+                    dc.fillRectangle(x + left, top + y, (end - x) * w / 8 - left,
+                        ((row + 1) * h + 4) / 9 - y);
                     end = start;
                 }
             }
-            x += 9;
+            x += w + gap;
         }
     }
 }

@@ -170,7 +170,9 @@ function stepsValues(logger) {
     }
     var missing = new StepsCanvas();
     steps.draw(missing, 0, 0, null);
-    Test.assertEqual(0x30001l, missing.badge.rows[12]);
+    // Only the outline should show between the heel and the sole.
+    var gap = 8 * ActivityCell.ICON_SIZE / GoalBadge.SIZE;
+    Test.assertEqual(1l | (3l << (ActivityCell.ICON_SIZE - 2)), missing.badge.rows[gap]);
     Test.assertEqual(ActivityCell.ROW_WIDTH - steps.RIGHT_INSET - 1, missing.right);
     return true;
 }

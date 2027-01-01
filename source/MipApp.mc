@@ -31,8 +31,8 @@ class MipApp extends Application.AppBase {
 module ActivityCell {
     const WIDTH = 47;
     const ROW_WIDTH = 2 * WIDTH + 1;
-    const HEIGHT = 20;
-    const PITCH = 21;
+    const HEIGHT = 22;
+    const PITCH = HEIGHT + 1;
     const ICON_SIZE = HEIGHT - 2;
 }
 
@@ -60,7 +60,7 @@ class MipFace extends WatchUi.WatchFace {
     const PRIMARY_CLOCK_X = 24;
     const PRIMARY_CLOCK_Y = 43;
     const ACTIVITY_X = 77;
-    const ACTIVITY_Y = 74;
+    const ACTIVITY_Y = 73;
 
     private var sky;
     private var secondClock;
@@ -114,13 +114,10 @@ class MipFace extends WatchUi.WatchFace {
         var x = ACTIVITY_X + (hour ? 0 : secondsSlot * (ActivityCell.WIDTH + 1));
         var y = hour ? HOUR_Y : ACTIVITY_Y + 2 * ActivityCell.PITCH;
         var digits = (Time.now().value() % 60).format("%02d");
-        x += hour ? 23 : ActivityCell.WIDTH - 18;
-        y += hour ? 2 : 1;
-        dc.setClip(x, y, hour ? 11 : 17, hour ? 12 : 18);
+        dc.setClip(x, y, hour ? 35 : ActivityCell.WIDTH, hour ? 16 : ActivityCell.HEIGHT);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        if (hour) { BoldDigits.draw(dc, x, y, digits); }
-        else { ActivityText.draw(dc, x, y, digits); }
+        ActivityText.drawSeconds(dc, x, y, digits, hour);
         dc.clearClip();
     }
 
@@ -149,7 +146,7 @@ class MipFace extends WatchUi.WatchFace {
             displayWidth * PRIMARY_CLOCK_X / DESIGN_GRID_SIZE,
             displayHeight * PRIMARY_CLOCK_Y / DESIGN_GRID_SIZE,
             displayWidth * 51 / DESIGN_GRID_SIZE,
-            displayHeight * 93 / DESIGN_GRID_SIZE,
+            displayHeight * 97 / DESIGN_GRID_SIZE,
             clock.hour, clock.min);
 
         var divider = ACTIVITY_X + ActivityCell.WIDTH;

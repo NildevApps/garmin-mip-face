@@ -76,10 +76,12 @@ module TrainingMetrics {
         return minutes >= 100000 ? "99k+" : (minutes / 1000).format("%d") + "k+";
     }
 
-    function distanceText(cm) {
-        if (cm == null || cm < 0) { return "--"; }
-        var km = cm / 100000.0;
-        return km < 99.95 ? km.format("%.1f") : weeklyText(Math.round(km).toNumber());
+    function distanceText(cm, miles) {
+        var unit = miles ? "mi" : "km";
+        if (cm == null || cm < 0) { return "--" + unit; }
+        var distance = cm / (miles ? 160934.4 : 100000.0);
+        var value = distance < 99.95 ? distance.format("%.1f") : weeklyText(Math.round(distance).toNumber());
+        return value + unit;
     }
 
     function raceText(seconds) {
@@ -182,7 +184,8 @@ class TrainingRow {
         var value = null;
         switch (id) {
             case TrainingMetrics.EMPTY: return "";
-            case TrainingMetrics.DISTANCE: return TrainingMetrics.distanceText(info == null ? null : info.distance);
+            case TrainingMetrics.DISTANCE: return TrainingMetrics.distanceText(info == null ? null : info.distance,
+                System.getDeviceSettings().distanceUnits == System.UNIT_STATUTE);
             case TrainingMetrics.SECONDS: return (now % 60).format("%02d");
             case TrainingMetrics.BODY: value = complication(Complications.COMPLICATION_TYPE_BODY_BATTERY); break;
             case TrainingMetrics.BODY_DELTA: return bodyChange(now);
@@ -248,14 +251,23 @@ class TrainingRow {
         var height = hour ? 16 : ActivityCell.HEIGHT;
         if (selected) { dc.fillRectangle(x, y, width, height); }
         if (id == TrainingMetrics.EMPTY) { return; }
-        var compact = hour || id == TrainingMetrics.DISTANCE || id == TrainingMetrics.DAYS || (text.length() > 3 && id != TrainingMetrics.WEEK);
+        dc.setColor(selected ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        if (id == TrainingMetrics.SECONDS || id == TrainingMetrics.DISTANCE) {
+            if (id == TrainingMetrics.SECONDS) {
+                ActivityText.drawSeconds(dc, x, y, text, hour);
+            } else {
+                BoldDigits.draw(dc, x + (width - BoldDigits.width(text)) / 2, y + (height - BoldDigits.HEIGHT) / 2, text);
+            }
+            if (selected) { dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK); }
+            return;
+        }
+        var compact = hour || id == TrainingMetrics.DAYS || (text.length() > 3 && id != TrainingMetrics.WEEK);
         var left = x + width - 1 - (compact ? BoldDigits.width(text) : ActivityText.width(text));
         var sourceWidth = id == TrainingMetrics.WEEK ? 6 : 11;
         var iconWidth = sourceWidth == 6 ? 9 : ActivityCell.ICON_SIZE;
         if (hour) { iconWidth = 11; }
         if (iconWidth > left - x - 2) { iconWidth = left - x - 2; }
         var iconX = x + (left - x - iconWidth) / 2;
-        dc.setColor(selected ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var glyph = TrainingMetrics.icon(id);
         var size = hour ? 13 : ActivityCell.ICON_SIZE;
         for (var row = 0; row < size; row++) {

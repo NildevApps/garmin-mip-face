@@ -2,40 +2,6 @@ import Toybox.Graphics;
 import Toybox.Test;
 
 (:test)
-function primaryClockMachinedGlyphs(logger) {
-    var width = PrimaryClockGlyphs.WIDTH;
-    var height = PrimaryClockGlyphs.HEIGHT;
-    for (var digit = 0; digit < 10; digit++) {
-        var removed = 0;
-        for (var row = 0; row < height; row++) {
-            var mask = PrimaryClockGlyphs.rowMask(digit, row);
-            var interior = PrimaryClockGlyphs.interiorMask(digit, row);
-            var groove = PrimaryClockGlyphs.grooveMask(digit, row);
-            var machined = PrimaryClockGlyphs.machinedRowMask(digit, row);
-            Test.assert(mask > 0 && mask < (1 << width));
-            Test.assertEqual(interior, interior & mask);
-            Test.assertEqual(groove, groove & interior);
-            Test.assertEqual(mask, machined | groove);
-            Test.assertEqual(0, machined & groove);
-            if (row < PrimaryClockGlyphs.GROOVE_START) {
-                Test.assertEqual(mask, machined);
-            }
-            for (var col = 0; col < width; col++) {
-                var bit = 1 << col;
-                if ((mask & bit) == 0) { continue; }
-                var white = (machined & bit) != 0;
-                if ((interior & bit) == 0) {
-                    Test.assert(white);
-                }
-                if (!white) { removed++; }
-            }
-        }
-        Test.assert(removed > 0 && removed <= PrimaryClockGlyphs.GROOVE_HEIGHT + width);
-    }
-    return true;
-}
-
-(:test)
 class PrimaryClockCanvas {
     const BITS_PER_WORD = 30;
     private var pixels;
@@ -96,7 +62,7 @@ function primaryClockDrawing(logger) {
                     var px = x < rightDigit ? x : x - rightDigit;
                     var row = py / scale;
                     var bit = 1 << (px / scale);
-                    var expected = (PrimaryClockGlyphs.machinedRowMask(digit, row) & bit) != 0;
+                    var expected = (PrimaryClockGlyphs.rowMask(digit, row) & bit) != 0;
                     Test.assertEqual(expected, canvas.lit(x, y));
                     if (expected) { lit++; }
                 }
@@ -108,27 +74,21 @@ function primaryClockDrawing(logger) {
 }
 
 (:test)
-function primaryClockNarrowGrooves(logger) {
+function primaryClockNarrowDigits(logger) {
     var clock = new PrimaryClock();
     var width = 20;
     for (var digit = 0; digit < 10; digit++) {
         var canvas = new PrimaryClockCanvas(width, PrimaryClockGlyphs.HEIGHT);
         clock.drawDigit(canvas, 0, 0, width, PrimaryClockGlyphs.HEIGHT, digit);
-        var groovePixels = 0;
         for (var row = 0; row < PrimaryClockGlyphs.HEIGHT; row++) {
             var solid = PrimaryClockGlyphs.rowMask(digit, row);
+            Test.assert(solid > 0 && solid < (1 << PrimaryClockGlyphs.WIDTH));
             for (var col = 0; col < width; col++) {
                 var bit = 1 << (col * PrimaryClockGlyphs.WIDTH / width);
                 var lit = canvas.lit(col, row);
-                if (lit) { Test.assert((solid & bit) != 0); }
-                else if ((solid & bit) != 0) {
-                    Test.assert(row >= PrimaryClockGlyphs.GROOVE_START);
-                    Test.assert(row < PrimaryClockGlyphs.GROOVE_START + PrimaryClockGlyphs.GROOVE_HEIGHT);
-                    groovePixels++;
-                }
+                Test.assertEqual((solid & bit) != 0, lit);
             }
         }
-        Test.assert(groovePixels > 0);
     }
     return true;
 }

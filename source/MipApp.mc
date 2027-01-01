@@ -73,6 +73,8 @@ class MipFace extends WatchUi.WatchFace {
     private var weather;
     private var footer;
     private var pair;
+    private var secondsSlot;
+    const HOUR_Y = 56;
 
     function initialize() {
         WatchFace.initialize();
@@ -106,7 +108,23 @@ class MipFace extends WatchUi.WatchFace {
         drawFace(dc, pair, null);
     }
 
-    // Settings render the same face with an unsaved pair and a focused slot.
+    function onPartialUpdate(dc) {
+        if (secondsSlot == null) { return; }
+        var hour = secondsSlot == 2;
+        var x = ACTIVITY_X + (hour ? 0 : secondsSlot * (ActivityCell.WIDTH + 1));
+        var y = hour ? HOUR_Y : ACTIVITY_Y + 2 * ActivityCell.PITCH;
+        var digits = (Time.now().value() % 60).format("%02d");
+        x += hour ? 23 : ActivityCell.WIDTH - 18;
+        y += hour ? 2 : 1;
+        dc.setClip(x, y, hour ? 11 : 17, hour ? 12 : 18);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.clear();
+        if (hour) { BoldDigits.draw(dc, x, y, digits); }
+        else { ActivityText.draw(dc, x, y, digits); }
+        dc.clearClip();
+    }
+
+    // Settings render the same face with unsaved fields and a focused slot.
     function drawFace(dc, metrics, focus) {
         var now = Time.now();
         var clock = Gregorian.info(now, Time.FORMAT_SHORT);
@@ -114,6 +132,10 @@ class MipFace extends WatchUi.WatchFace {
         var displayHeight = dc.getHeight();
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
+        if (focus == null) {
+            weather.update(now.value());
+            footer.update(now.value(), weather);
+        }
         sky.draw(dc, now.value(), clock);
         if (focus == null) { secondClock.draw(dc, now); }
         // Battery slot in the 176-unit design grid; resolve against actual
@@ -140,11 +162,21 @@ class MipFace extends WatchUi.WatchFace {
         var stepsY = ACTIVITY_Y + pitch;
         steps.draw(dc, ACTIVITY_X, stepsY, activity);
         training.draw(dc, ACTIVITY_X, stepsY + pitch, metrics, focus, activity, now.value());
+        var delta = focus == null ? footer.alert(now.value()) : null;
+        if (delta != null) {
+            var direction = delta > 0 ? 1 : -1;
+            footer.drawTrend(dc, ACTIVITY_X + 1, HOUR_Y + 8, direction);
+            BoldDigits.draw(dc, ACTIVITY_X + 13, HOUR_Y + 2, (delta > 0 ? "+" : "") + delta.format("%d"));
+        } else {
+            training.drawField(dc, ACTIVITY_X, HOUR_Y, metrics[2],
+                training.label(metrics[2], activity, now.value()), focus == 2, true);
+        }
         if (focus == null) {
-            weather.update(now.value());
-            footer.update(now.value(), weather);
-            var room = weather.draw(dc, now.value());
-            footer.drawStatus(dc, now.value(), weather, room);
+            secondsSlot = null;
+            for (var i = 0; i < 3; i++) {
+                if (metrics[i] == TrainingMetrics.SECONDS && (i != 2 || delta == null)) { secondsSlot = i; }
+            }
+            weather.draw(dc, now.value(), footer);
             footer.drawDate(dc, clock);
         }
     }

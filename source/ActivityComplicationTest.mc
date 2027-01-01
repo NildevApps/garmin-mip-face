@@ -182,11 +182,11 @@ function nativeTypographyBounds(logger) {
     Test.assertEqual(36, FaceText.width(dc, "9999"));
     var weather = new WeatherStrip();
     var footer = new Footer();
-    var room = weather.availableWidth(dc, "-99°", "100%");
-    Test.assert(weather.availableWidth(dc, "-9°", "99%") >= footer.fieldWidth(dc, "03:00+"));
-    Test.assert(room >= footer.fieldWidth(dc, "03:00+"));
-    Test.assert(room >= footer.fieldWidth(dc, "1018") + 11);
-    Test.assert(room >= footer.fieldWidth(dc, "8848m"));
+    var room = weather.availableWidth("-99°", "100%", "100%");
+    Test.assert(room >= footer.fieldWidth("03:00+"));
+    Test.assert(room >= footer.fieldWidth("1018"));
+    Test.assert(room >= footer.fieldWidth("8848m"));
+    Test.assert(weather.availableWidth("5°", "0%", "10") >= footer.fieldWidth("1018") + 11);
     for (var i = 0; i < footer.DAYS.size(); i++) {
         Test.assert(FaceText.width(dc, footer.DAYS[i] + " 31/12") <= 94);
     }

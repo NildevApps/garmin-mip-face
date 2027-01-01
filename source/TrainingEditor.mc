@@ -17,16 +17,18 @@ class TrainingEditor extends WatchUi.View {
 
     function move(direction) {
         if (!editing) {
-            slot = 1 - slot;
+            slot = (slot + direction + 3) % 3;
             return;
         }
-        var count = TrainingMetrics.ITEMS.size();
+        var count = TrainingMetrics.KEYS.size();
         var id = (preview[slot] + direction + count) % count;
-        // Always start from the saved pair. Scrolling past the other metric
-        // previews a swap without changing the other slot permanently.
-        preview = [saved[0], saved[1]];
+        preview = [saved[0], saved[1], saved[2]];
         preview[slot] = id;
-        if (id == saved[1 - slot]) { preview[1 - slot] = saved[slot]; }
+        if (id != TrainingMetrics.EMPTY) {
+            for (var i = 0; i < 3; i++) {
+                if (i != slot && id == saved[i]) { preview[i] = saved[slot]; }
+            }
+        }
     }
 
     function select() {
@@ -45,8 +47,12 @@ class TrainingEditor extends WatchUi.View {
 
     function onUpdate(dc) {
         face.drawFace(dc, preview, slot);
-        var name = TrainingMetrics.ITEMS[preview[slot]][TrainingMetrics.TITLE];
-        var action = !editing ? "GPS EDIT" : (preview[slot] == saved[1 - slot] ? "GPS SWAP" : "GPS SAVE");
+        var name = TrainingMetrics.title(preview[slot]);
+        var swap = false;
+        for (var j = 0; j < 3; j++) {
+            if (j != slot && preview[j] != saved[j]) { swap = true; }
+        }
+        var action = !editing ? "GPS EDIT" : (swap ? "GPS SWAP" : "GPS SAVE");
         dc.drawText(69, 0, Graphics.FONT_XTINY, editing ? "METRIC" : "SLOT", Graphics.TEXT_JUSTIFY_CENTER);
         // Up/down chevrons flank the control that the buttons currently change.
         var arrowsY = editing ? 138 : 24;
@@ -55,7 +61,7 @@ class TrainingEditor extends WatchUi.View {
             dc.fillRectangle(arrowsX - i, arrowsY + i, i * 2 + 1, 1);
             dc.fillRectangle((editing ? 153 : 96) - i, arrowsY + 6 - i, i * 2 + 1, 1);
         }
-        dc.drawText(69, 18, Graphics.FONT_TINY, slot == 0 ? "Left" : "Right", Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(69, 18, Graphics.FONT_TINY, slot == 2 ? "Hour" : (slot == 0 ? "Left" : "Right"), Graphics.TEXT_JUSTIFY_CENTER);
         dc.drawText(88, 132, Graphics.FONT_TINY, name, Graphics.TEXT_JUSTIFY_CENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(88, 151, FaceText.FONT, action, Graphics.TEXT_JUSTIFY_CENTER);

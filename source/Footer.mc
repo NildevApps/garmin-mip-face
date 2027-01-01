@@ -4,10 +4,11 @@ import Toybox.Graphics;
 class Footer {
     const CENTER = 88;
     const TOP = WeatherField.TOP;
-    const INSET = 11;
+    const INSET = 9;
     const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-    const PRESSURE = [126,129,129,153,165,129,129,129,126];
+    const PRESSURE = "07e0810810990a508108108107e";
     private var pressureData;
+    private var alertEnabled;
     private var mode;
     private var priority;
     private var format;
@@ -23,6 +24,7 @@ class Footer {
     }
 
     function reload() {
+        alertEnabled = Toybox.Application.Properties.getValue("pressureAlert");
         mode = FooterSettings.selected(0);
         priority = FooterSettings.selected(1);
         format = FooterSettings.selected(2);
@@ -53,7 +55,12 @@ class Footer {
         if (reliefNeeded && weather.raining) { rainAt = ReliefPolicy.estimate(hours, stamp, ReliefPolicy.RAIN); }
     }
 
-    function fieldWidth(dc, text) { return INSET + FaceText.width(dc, text); }
+    function alert(stamp) {
+        pressureData.update(stamp);
+        return pressureData.alert(alertEnabled);
+    }
+
+    function fieldWidth(text) { return INSET + BoldDigits.width(text); }
 
     function drawDate(dc, clock) {
         var text = dateText(clock);
@@ -62,25 +69,25 @@ class Footer {
 
     function drawRelief(dc, weather, x, kind, text) {
         var icon = kind == ReliefPolicy.WIND ? WeatherSettings.WIND : WeatherStrip.RAIN;
-        WeatherField.drawIcon(dc, x, TOP, weather.ICONS[icon], INSET - 2);
-        FaceText.draw(dc, x + INSET, TOP, text);
+        WeatherField.drawIcon(dc, x, TOP, weather.glyph(icon), INSET - 2);
+        BoldDigits.draw(dc, x + INSET, TOP, text);
     }
 
     function relief(dc, stamp, weather, room) {
-        if (!weather.windy && !weather.raining) { return false; }
+        if (!weather.windy && !weather.raining) { return 0; }
         var wind = windAt != null && windAt > stamp;
         var rain = rainAt != null && rainAt > stamp;
         if (wind && rain) {
             var w = ReliefPolicy.countdown(windAt, stamp);
             var r = ReliefPolicy.countdown(rainAt, stamp);
-            var width = fieldWidth(dc, w) + fieldWidth(dc, r) + 3;
+            var width = fieldWidth(w) + fieldWidth(r) + 3;
             if (width <= room) {
                 var x = WeatherField.RIGHT - width;
                 drawRelief(dc, weather, x, ReliefPolicy.WIND, w);
-                x += fieldWidth(dc, w);
+                x += fieldWidth(w);
                 dc.fillRectangle(x + 1, TOP, 1, WeatherField.ICON_HEIGHT);
                 drawRelief(dc, weather, x + 3, ReliefPolicy.RAIN, r);
-                return true;
+                return width;
             }
         }
         var kind = priority;
@@ -91,12 +98,11 @@ class Footer {
         }
         var stampAt = kind == ReliefPolicy.WIND ? windAt : rainAt;
         var label = format == 1 ? ReliefPolicy.countdown(stampAt, stamp) : ReliefPolicy.clockText(stampAt, stamp);
-        drawRelief(dc, weather, WeatherField.RIGHT - fieldWidth(dc, label), kind, label);
-        return true;
+        drawRelief(dc, weather, WeatherField.RIGHT - fieldWidth(label), kind, label);
+        return fieldWidth(label);
     }
 
-    function drawTrend(dc, x, trend) {
-        var y = TOP + 6;
+    function drawTrend(dc, x, y, trend) {
         dc.drawLine(x, y + trend * 4, x + 8, y - trend * 4);
         var endY = y - trend * 4;
         if (trend == 0) {
@@ -110,17 +116,20 @@ class Footer {
 
     function drawStatus(dc, stamp, weather, room) {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        // Keep collecting pressure even while showing relief.
-        pressureData.update(stamp);
-        if (mode == 0 && relief(dc, stamp, weather, room)) { return; }
+        if (mode == 0) {
+            var used = relief(dc, stamp, weather, room);
+            if (used > 0) { return used; }
+        }
         var useElevation = mode == 2 || (mode == 0 && fallback == 1);
         var label = useElevation ? pressureData.elevationText() : pressureData.pressureText();
         var trend = useElevation ? null : pressureData.trend;
-        var width = fieldWidth(dc, label) + (trend == null ? 0 : 11);
+        if (fieldWidth(label) + 11 > room) { trend = null; }
+        var width = fieldWidth(label) + (trend == null ? 0 : 11);
         var x = WeatherField.RIGHT - width;
-        var icon = useElevation ? weather.ICONS[WeatherStrip.ELEVATION] : PRESSURE;
+        var icon = useElevation ? weather.glyph(WeatherStrip.ELEVATION) : PRESSURE;
         WeatherField.drawIcon(dc, x, TOP, icon, INSET - 2);
-        FaceText.draw(dc, x + INSET, TOP, label);
-        if (trend != null) { drawTrend(dc, x + fieldWidth(dc, label) + 2, trend); }
+        BoldDigits.draw(dc, x + INSET, TOP, label);
+        if (trend != null) { drawTrend(dc, x + fieldWidth(label) + 2, TOP + 6, trend); }
+        return width;
     }
 }

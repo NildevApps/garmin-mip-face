@@ -1,26 +1,46 @@
 # Garmin MIP Face
 
-### Third-row controls
+### Data fields
 
-In the watch face's on-device settings, open **Data row**. Use **UP/DOWN**
-to highlight the left or right slot, then press **GPS** to edit. Scroll with
-**UP/DOWN** to see each metric in place. **GPS** saves the preview. Choosing
-the other slot's metric swaps the pair. **BACK** cancels an edit or leaves
-the row editor. In the simulator use **Settings → Trigger App Settings**.
+Open **Settings → Data fields** on the watch face. Use **UP/DOWN** to
+highlight Left, Right or Hour beside the main clock. Press **GPS** to edit,
+scroll to preview a reading and press **GPS** to save. Selecting a metric
+already in use swaps the two fields. **Empty** can be used more than once.
+**BACK** cancels an edit or leaves the editor. In the simulator use
+**Settings → Trigger App Settings**.
 
-The stopwatch shows time since the latest completed activity available on
-the watch, estimated from its start and duration. It shows whole minutes
-for the first hour, hours up to 99, then days. The hourglass shows Garmin's
-remaining recovery estimate. Other options are stress, weekly intensity
-minutes and average resting heart rate. Missing readings show `--`.
-The UserProfile permission supplies activity history and average resting
-heart rate. The face uses these readings locally.
+The hour field defaults to Garmin's total distance since midnight in km.
+Left and Right default to elapsed time since the last completed activity
+and Garmin's remaining recovery time. The face also offers
 
-### Weather beside the hour
+- Stress, weekly and daily intensity minutes, average resting and current
+  heart rate, Body Battery and its approximate one-hour change, Pulse Ox,
+  respiration rate, sleep score and calories
+- Running and cycling VO₂ max, predicted 5K, 10K, half marathon and
+  marathon times, and the last golf round's total strokes. Race times
+  below an hour use minutes and seconds. Longer times use hours and minutes.
+- Seconds, battery percentage and days, notification and alarm counts,
+  phone connection and Do Not Disturb (1 on, 0 off), and next calendar
+  event time in 24-hour format
 
-**Weather → Default** selects the reading beside the hour. It starts with
-wind speed in km/h. You can also choose feels-like temperature, UV index,
-humidity or watch temperature. Missing readings show `--`.
+Missing readings show `--`. Garmin's available complications depend on the
+watch and recorded data. Seconds use a small partial update when supported.
+Profile and activity history readings stay on the watch.
+
+**Settings → Pressure alert** is on by default. A rise or fall of more
+than 1 hPa over three hours temporarily replaces the Hour field, even
+when set to Empty, with a directional arrow and rounded change in hPa.
+This is a visual trend indicator. It does not vibrate or predict storms.
+The selected reading remains visible when pressure is stable, history
+is insufficient, the alert is off or the editor is open.
+
+### Weather strip
+
+The strip shows outside temperature, rain probability, adaptive weather
+and the footer. **Footer → Calm weather** defaults to elevation and also
+offers pressure. **Weather → Default** selects the reading after rain.
+It starts with wind speed in km/h. Other choices are feels-like temperature,
+UV index, humidity and watch temperature.
 
 The weather toggles control which readings can temporarily replace your
 default when they reach their thresholds. **Top priority** wins when several

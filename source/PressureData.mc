@@ -8,7 +8,7 @@ module PressurePolicy {
     const WINDOW = 3 * 3600;
     const SAMPLE_INTERVAL = 15 * 60;
 
-    function trend(samples, now, pressure) {
+    function change(samples, now, pressure) {
         if (pressure == null) { return null; }
         var target = now - WINDOW;
         var closest = null;
@@ -18,7 +18,11 @@ module PressurePolicy {
             if (offset < distance) { closest = samples[i][1]; distance = offset; }
         }
         if (closest == null) { return null; }
-        var delta = pressure - closest;
+        return pressure - closest;
+    }
+
+    function direction(delta) {
+        if (delta == null) { return null; }
         return delta > 100 ? 1 : (delta < -100 ? -1 : 0);
     }
 }
@@ -29,6 +33,7 @@ class PressureData {
     private var checkedAt;
     var pressure;
     var trend;
+    var delta;
     var elevation;
 
     function initialize() {
@@ -55,6 +60,7 @@ class PressureData {
         checkedAt = now;
         pressure = readPressure();
         trend = null;
+        delta = null;
         if (pressure != null) {
             // Keep a short history of a single, explicitly sea-level source.
             var recent = [];
@@ -63,7 +69,8 @@ class PressureData {
                     recent.add(samples[i]);
                 }
             }
-            trend = PressurePolicy.trend(recent, now, pressure);
+            delta = PressurePolicy.change(recent, now, pressure);
+            trend = PressurePolicy.direction(delta);
             if (recent.size() == 0 || now - recent[recent.size() - 1][0] >= PressurePolicy.SAMPLE_INTERVAL) {
                 recent.add([now, pressure]);
                 Application.Storage.setValue(STORAGE_KEY, recent);
@@ -76,6 +83,11 @@ class PressureData {
             var sample = history == null ? null : history.next();
             if (sample != null) { elevation = sample.data; }
         }
+    }
+
+    function alert(enabled) {
+        if (!enabled || trend == null || trend == 0) { return null; }
+        return Math.round(delta / 100.0).toNumber();
     }
 
     function pressureText() {

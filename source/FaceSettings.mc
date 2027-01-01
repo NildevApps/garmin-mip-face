@@ -4,7 +4,9 @@ import Toybox.WatchUi;
 module FaceSettings {
     function menu(face) {
         var view = new WatchUi.Menu2({:title => "Settings"});
-        view.addItem(new WatchUi.MenuItem("Data row", null, :dataRow, null));
+        view.addItem(new WatchUi.MenuItem("Data fields", null, :dataRow, null));
+        view.addItem(new WatchUi.ToggleMenuItem("Pressure alert", "Hour field", :pressureAlert,
+            Application.Properties.getValue("pressureAlert"), null));
         view.addItem(new WatchUi.MenuItem("Weather", null, :weather, null));
         view.addItem(new WatchUi.MenuItem("Footer", null, :footer, null));
         view.addItem(new WatchUi.MenuItem("Second timezone", null, :secondZone, null));
@@ -25,6 +27,9 @@ class FaceSettingsDelegate extends WatchUi.Menu2InputDelegate {
         if (item.getId() == :dataRow) {
             var editor = new TrainingEditor(face);
             WatchUi.pushView(editor, new TrainingEditorDelegate(editor), WatchUi.SLIDE_IMMEDIATE);
+        } else if (item.getId() == :pressureAlert) {
+            Application.Properties.setValue("pressureAlert", (item as WatchUi.ToggleMenuItem).isEnabled());
+            face.reloadSettings();
         } else if (item.getId() == :weather) {
             WeatherSettings.open();
         } else if (item.getId() == :footer) {

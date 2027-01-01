@@ -112,24 +112,10 @@ class BatteryComplication {
     // The Instinct cannot rotate drawText. These 7x13 bitmap columns
     // run bottom to top, with the low bit at the left of each screen row.
     const CHARS = "0123456789d-<+";
-    const COLUMNS = [
-        0x0ffe,0x1fff,0x1803,0x1803,0x1803,0x1fff,0x0ffe, // 0
-        0x180c,0x180e,0x1fff,0x1fff,0x1800,0x1800,0x1800, // 1
-        0x1c06,0x1e07,0x1b03,0x1983,0x18c3,0x187f,0x183e, // 2
-        0x0c06,0x1c07,0x1863,0x1863,0x1863,0x1fff,0x0fbe, // 3
-        0x03c0,0x03f0,0x033c,0x030f,0x1fff,0x1fff,0x0300, // 4
-        0x0c7f,0x1c7f,0x1863,0x1863,0x1863,0x1fe3,0x0fc3, // 5
-        0x0ffc,0x1ffe,0x1867,0x1863,0x1863,0x1fe3,0x0fc0, // 6
-        0x0003,0x1c03,0x1f03,0x03c3,0x00f3,0x003f,0x000f, // 7
-        0x0fbe,0x1fff,0x1863,0x1863,0x1863,0x1fff,0x0fbe, // 8
-        0x007e,0x18ff,0x18c3,0x18c3,0x1cc3,0x0fff,0x07fe, // 9
-        0x0fe0,0x1ff0,0x1830,0x1830,0x1830,0x1fff,0x1fff, // d
-        0,0xc0,0xc0,0xc0,0xc0,0xc0,0,                   // -
-        0xc0,0x1e0,0x330,0x618,0xc0c,0x1806,0,          // <
-        0xc0,0xc0,0xc0,0x7f8,0x7f8,0xc0,0xc0            // +
-    ];
+
 
     function drawLabel(dc, cx, cy, label, fillTop) {
+        var columns = Toybox.WatchUi.loadResource(Rez.Strings.BatteryFont);
         var length = label.length() * 9 - 2;
         var top = cy - length / 2;
         var filled = BatteryData.labelFilled(fillTop, cy);
@@ -142,7 +128,8 @@ class BatteryComplication {
             var offset = 7 * CHARS.find(label.substring(i, i + 1));
             var bottom = top + length - 1 - i * 9;
             for (var col = 0; col < 7; col++) {
-                var bits = COLUMNS[offset + col];
+                var pos = 4 * (offset + col);
+                var bits = columns.substring(pos, pos + 4).toNumberWithBase(16);
                 for (var row = 0; row < 13; row++) {
                     if ((bits & (1 << row)) != 0) { dc.drawPoint(cx - 6 + row, bottom - col); }
                 }

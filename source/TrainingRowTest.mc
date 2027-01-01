@@ -75,9 +75,8 @@ function trainingReadings(logger) {
 (:test)
 function trainingCellBounds(logger) {
     var row = new TrainingRow();
-    for (var id = 0; id < TrainingMetrics.ITEMS.size(); id++) {
-        var item = TrainingMetrics.ITEMS[id];
-        var labels = [item[TrainingMetrics.WIDEST], "--"];
+    for (var id = 0; id < TrainingMetrics.KEYS.size(); id++) {
+        var labels = [id == TrainingMetrics.WEEK ? "9999" : "999", "--"];
         for (var k = 0; k < labels.size(); k++) {
             var normal = new ActivityCanvas();
             normal.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
@@ -85,8 +84,8 @@ function trainingCellBounds(logger) {
             focused.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
             row.drawCell(normal, 0, 0, id, labels[k], false);
             row.drawCell(focused, 0, 0, id, labels[k], true);
-            var left = ActivityCell.WIDTH - 1 - ActivityText.width(labels[k]);
-            Test.assert(left > TrainingMetrics.scaledIconWidth(item[TrainingMetrics.ICON_WIDTH]));
+            var left = ActivityCell.WIDTH - 1 - ((id == TrainingMetrics.DISTANCE || id == TrainingMetrics.DAYS) ? BoldDigits.width(labels[k]) : ActivityText.width(labels[k]));
+
             for (var y = 0; y < ActivityCell.HEIGHT; y++) {
                 Test.assertEqual(0l, normal.rows[y] & (1l << (left - 1)));
                 Test.assertEqual(0l, normal.rows[y] & (1l << (ActivityCell.WIDTH - 1)));
@@ -102,11 +101,21 @@ function trainingCellBounds(logger) {
 function trainingEdits(logger) {
     var key = TrainingMetrics.PROPERTY_KEY;
     var before = Application.Properties.getValue(key);
+    var hour = Application.Properties.getValue("hourMetric");
     try {
+        Application.Properties.setValue("hourMetric", "distance");
         Application.Properties.setValue(key, "stress,stress");
         var editor = new TrainingEditor(new MipFace());
         Test.assertEqual(TrainingMetrics.SINCE, editor.preview[0]);
         Test.assertEqual(TrainingMetrics.RECOVERY, editor.preview[1]);
+        editor.move(-1);
+        Test.assertEqual(2, editor.slot);
+        editor.select();
+        for (var j = 0; j < 5; j++) { editor.move(-1); }
+        Test.assertEqual(TrainingMetrics.DISTANCE, editor.preview[0]);
+        Test.assertEqual(TrainingMetrics.SINCE, editor.preview[2]);
+        editor.cancel();
+        editor.move(1);
         editor.select();
         editor.move(1);
         Test.assertEqual(TrainingMetrics.SINCE, editor.preview[1]);
@@ -122,9 +131,46 @@ function trainingEdits(logger) {
         Test.assertEqual(TrainingMetrics.SINCE, TrainingMetrics.loadPair()[1]);
         editor.select();
         editor.move(-1);
-        Test.assertEqual(TrainingMetrics.RESTING, editor.preview[1]);
+        Test.assertEqual(TrainingMetrics.EMPTY, editor.preview[1]);
+        TrainingMetrics.savePair([TrainingMetrics.EMPTY, TrainingMetrics.EMPTY, TrainingMetrics.EMPTY]);
+        var saved = TrainingMetrics.loadPair();
+        Test.assertEqual(TrainingMetrics.EMPTY, saved[0]);
+        Test.assertEqual(TrainingMetrics.EMPTY, saved[1]);
+        Test.assertEqual(TrainingMetrics.EMPTY, saved[2]);
     } finally {
+        Application.Properties.setValue("hourMetric", hour);
         Application.Properties.setValue(key, before);
+    }
+    return true;
+}
+
+(:test)
+function fieldFormatting(logger) {
+    Test.assertEqual("0.0", TrainingMetrics.distanceText(0));
+    Test.assertEqual("12.3", TrainingMetrics.distanceText(1234000));
+    Test.assertEqual("--", TrainingMetrics.distanceText(null));
+    Test.assertEqual("23:09", TrainingMetrics.raceText(1389));
+    Test.assertEqual("3h45", TrainingMetrics.raceText(13500));
+    Test.assertEqual("16:05", TrainingMetrics.eventText("4:05 PM"));
+    Test.assertEqual("00:01", TrainingMetrics.eventText("12:01 am"));
+    Test.assertEqual("--", TrainingMetrics.eventText(null));
+    var row = new TrainingRow();
+    Test.assertEqual("03", row.label(TrainingMetrics.SECONDS, null, 63));
+    Test.assertEqual("", row.label(TrainingMetrics.EMPTY, null, 0));
+    return true;
+}
+
+(:test)
+function allDataFields(logger) {
+    var row = new TrainingRow();
+    var dc = new ActivityCanvas();
+    var now = Time.now().value();
+    for (var i = 0; i < TrainingMetrics.KEYS.size(); i++) {
+        logger.debug(TrainingMetrics.title(i));
+        var label = row.label(i, Toybox.ActivityMonitor.getInfo(), now);
+        Test.assert(BoldDigits.width(label) <= 26);
+        row.drawCell(dc, 0, 0, i, label, false);
+        row.drawField(dc, 0, 0, i, label, true, true);
     }
     return true;
 }

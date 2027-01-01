@@ -59,9 +59,16 @@ function reliefCountdownRoundUp(logger) {
 function pressureThreeHourTrend(logger) {
     var now = 1000000;
     var samples = [[now - 10800, 101800.0], [now - 7200, 101700.0]];
-    Test.assertEqual(-1, PressurePolicy.trend(samples, now, 101699.0));
-    Test.assertEqual(0, PressurePolicy.trend(samples, now, 101900.0));
-    Test.assertEqual(1, PressurePolicy.trend(samples, now, 101901.0));
-    Test.assert(PressurePolicy.trend([[now - 7200, 100000.0]], now, 100200.0) == null);
+    var data = new PressureData();
+    data.delta = PressurePolicy.change(samples, now, 101490.0);
+    data.trend = PressurePolicy.direction(data.delta);
+    Test.assertEqual(-3, data.alert(true));
+    Test.assert(data.alert(false) == null);
+    data.trend = 0;
+    Test.assert(data.alert(true) == null);
+    Test.assertEqual(-1, PressurePolicy.direction(PressurePolicy.change(samples, now, 101699.0)));
+    Test.assertEqual(0, PressurePolicy.direction(PressurePolicy.change(samples, now, 101900.0)));
+    Test.assertEqual(1, PressurePolicy.direction(PressurePolicy.change(samples, now, 101901.0)));
+    Test.assert(PressurePolicy.direction(PressurePolicy.change([[now - 7200, 100000.0]], now, 100200.0)) == null);
     return true;
 }

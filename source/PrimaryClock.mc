@@ -11,19 +11,7 @@ module PrimaryClockGlyphs {
     const CLOCK_HEIGHT = HEIGHT * 2 + ROW_GAP;
     // Share identical scanlines to leave heap for settings and forecasts.
     // Each packed row below holds one digit, four indices per word, low byte first.
-    const MASKS = [
-        0x03fff0, 0x0ffffc, 0x1ffffe, 0x3fffff, 0x3f807f, 0x3f003f, 0x007e00,
-        0x007f00, 0x007f80, 0x007fc0, 0x007fe0, 0x007ff0, 0x007ff8, 0x007ffc,
-        0x007efc, 0x007e7c, 0x007e1c, 0x007e0c, 0x007e04, 0x1ffffc, 0x3f0000,
-        0x3f8000, 0x1fc000, 0x0fe000, 0x07f000, 0x03fc00, 0x00fe00, 0x003f80,
-        0x001fc0, 0x000ff0, 0x0003f8, 0x0001fc, 0x0000fe, 0x00007f, 0x3fffe0,
-        0x1fffe0, 0x00fc00, 0x003f00, 0x001f80, 0x000fc0, 0x0007e0, 0x0fc3f0,
-        0x0fc1f8, 0x0fc0fc, 0x0fc07e, 0x0fc03f, 0x0fc000, 0x00003f, 0x03ffff,
-        0x0fffff, 0x1fffff, 0x1f8000, 0x07e000, 0x03f000, 0x03f800, 0x01f800,
-        0x01fc00, 0x000fe0, 0x0007f0, 0x080000, 0x040000, 0x020000, 0x01fe00,
-        0x000000, 0x001000, 0x000800, 0x000400, 0x000200, 0x000100, 0x0000c0,
-        0x000020, 0x000010, 0x000008, 0x07fff8, 0x03fe00, 0x00ffc0, 0x002000
-    ];
+    const MASKS = "03fff00ffffc1ffffe3fffff3f807f3f003f007e00007f00007f80007fc0007fe0007ff0007ff8007ffc007efc007e7c007e1c007e0c007e041ffffc3f00003f80001fc0000fe00007f00003fc0000fe00003f80001fc0000ff00003f80001fc0000fe00007f3fffe01fffe000fc00003f00001f80000fc00007e00fc3f00fc1f80fc0fc0fc07e0fc03f0fc00000003f03ffff0fffff1fffff1f800007e00003f00003f80001f80001fc00000fe00007f008000004000002000001fe000000000010000008000004000002000001000000c000002000001000000807fff803fe0000ffc0002000";
     const ROWS = [
         0x02020100, 0x05040303, 0x05050505, 0x05050505, 0x05050505, 0x05050505, 0x05050505, 0x03030405, 0x00010202,
         0x09080706, 0x0d0c0b0a, 0x11100f0e, 0x06060612, 0x06060606, 0x06060606, 0x06060606, 0x13130606, 0x13131313,
@@ -55,7 +43,8 @@ module PrimaryClockGlyphs {
     ];
 
     function unpack(words, index) {
-        return MASKS[(words[index / 4] >> (8 * (index % 4))) & 0xff];
+        var pos = 6 * ((words[index / 4] >> (8 * (index % 4))) & 0xff);
+        return MASKS.substring(pos, pos + 6).toNumberWithBase(16);
     }
 
     function rowMask(digit, row) {

@@ -97,7 +97,8 @@ module WeatherField {
 
     function drawIcon(dc, x, y, rows, width) {
         for (var row = 0; row < ICON_HEIGHT; row++) {
-            var bits = rows[row * 9 / ICON_HEIGHT];
+            var pos = 3 * (row * 9 / ICON_HEIGHT);
+            var bits = rows.substring(pos, pos + 3).toNumberWithBase(16);
             for (var col = 0; col < width; col++) {
                 if ((bits & (1 << (col * 9 / width))) != 0) { dc.drawPoint(x + col, y + row); }
             }
@@ -109,22 +110,10 @@ class WeatherStrip {
     // The first four icon IDs correspond to the four selectable comparisons.
     enum { WATCH_TEMP = 4, ELEVATION, OUTSIDE, RAIN, CLEAR, PARTLY_CLOUDY, CLOUDY, SNOW, THUNDER, FOG }
     // Nine-pixel row masks, least significant bit at left.
-    const ICONS = [
-        [96,144,128,127,0,511,256,144,96], // wind
-        [6,9,9,105,9,105,15,15,6],         // feels-like thermometer
-        [0,273,273,273,273,273,169,70,0],   // UV
-        [16,16,56,56,124,254,238,124,56],   // humidity
-        [56,56,124,198,214,198,124,56,56],  // watch thermometer
-        [0,0,32,80,88,172,278,511,0],       // elevation
-        [12,18,18,18,30,30,63,63,30],       // outside thermometer
-        [24,60,126,255,255,0,68,34,17],     // rain
-        [16,146,56,124,365,124,56,146,16], // sun
-        [8,42,28,62,28,96,240,510,510],    // sun behind cloud
-        [0,0,48,120,252,510,511,254,0],    // cloud
-        [24,60,126,255,255,0,146,56,146],   // snow
-        [24,60,126,255,255,48,120,32,16],   // thunderstorm
-        [0,0,48,120,252,0,511,0,511]       // fog
-    ];
+    function glyph(id) {
+        var icons = Toybox.WatchUi.loadResource(Rez.Strings.WeatherIcons);
+        return icons.substring(id * 27, id * 27 + 27);
+    }
     private var priority;
     private var normal;
     private var enabled;
@@ -265,52 +254,25 @@ class WeatherStrip {
 
     const LEFT = 15;
     const INSET = 10;
-    const GAP = 3;
-    // Reserve room for a next-day relief time or pressure with a trend arrow.
-    const STATUS_WIDTH = 64;
+    const GAP = 2;
 
-    // Long labels have a numeric prefix followed by one unit character.
-    function readingWidth(dc, text) {
-        var n = text.length();
-        if (n < 4) { return FaceText.width(dc, text); }
-        return (n - 1) * (BoldDigits.WIDTH + 1) + FaceText.width(dc, text.substring(n - 1, n));
+    function availableWidth(outside, rain, adaptive) {
+        return WeatherField.RIGHT - LEFT - 3 * (INSET + GAP)
+            - BoldDigits.width(outside) - BoldDigits.width(rain) - BoldDigits.width(adaptive);
     }
 
-    function availableWidth(dc, outside, rain) {
-        return WeatherField.RIGHT - LEFT - 2 * (INSET + GAP) - readingWidth(dc, outside) - readingWidth(dc, rain);
+    function drawReading(dc, x, icon, text) {
+        WeatherField.drawIcon(dc, x, WeatherField.TOP, glyph(icon), INSET - 2);
+        BoldDigits.draw(dc, x + INSET, WeatherField.TOP, text);
+        return x + INSET + BoldDigits.width(text);
     }
 
-    function drawReading(dc, x, top, icon, text) {
-        WeatherField.drawIcon(dc, x, top, ICONS[icon], INSET - 2);
-        x += INSET;
-        if (text.length() < 4) {
-            FaceText.draw(dc, x, top, text);
-            return;
-        }
-        for (var i = 0; i < text.length(); i++) {
-            var c = text.substring(i, i + 1);
-            var digit = "0123456789-".find(c);
-            if (c.equals("m")) {
-                // Short unit clears the circular bezel after four elevation digits.
-                dc.fillRectangle(x, top + 5, 7, 2);
-                for (var j = 0; j < 3; j++) { dc.fillRectangle(x + j * 3, top + 7, 2, 5); }
-            } else if (digit == null) { FaceText.draw(dc, x, top, c); }
-            else { BoldDigits.drawDigit(dc, x, top, digit); }
-            x += BoldDigits.WIDTH + 1;
-        }
-    }
-
-    function drawFields(dc, outside, rain, icon, adaptive) {
+    function drawFields(dc, outside, rain, icon, adaptive, extra) {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        drawReading(dc, 77, 58, icon, adaptive);
-        drawReading(dc, LEFT, WeatherField.TOP, outsideIcon, outside);
-        var room = availableWidth(dc, outside, rain);
-        var extra = room > STATUS_WIDTH ? room - STATUS_WIDTH : 0;
-        if (extra > 10) { extra = 10; }
-        var x = LEFT + INSET + readingWidth(dc, outside) + GAP + extra;
-        drawReading(dc, x, WeatherField.TOP, RAIN, rain);
+        var x = drawReading(dc, LEFT, outsideIcon, outside);
+        x = drawReading(dc, x + GAP + extra, RAIN, rain);
+        drawReading(dc, x + GAP + extra, icon, adaptive);
         dc.drawLine(0, 156, dc.getWidth() - 1, 156);
-        return room - extra;
     }
 
     function update(now) {
@@ -324,15 +286,16 @@ class WeatherStrip {
         }
     }
 
-    function draw(dc, now) {
+    function draw(dc, now, footer) {
         var rain = needsRainForecast && forecastRain != null ? forecastRain : rainText;
-        var room = drawFields(dc, outsideText, rain, adaptiveIcon, adaptiveText);
+        var room = availableWidth(outsideText, rain, adaptiveText);
+        var used = footer.drawStatus(dc, now, self, room);
+        drawFields(dc, outsideText, rain, adaptiveIcon, adaptiveText, (room - used) / 3);
         if (stale && !outsideText.equals("--")) {
             // Dotted underline marks cached or undated outside conditions.
-            for (var x = LEFT; x < LEFT + INSET + readingWidth(dc, outsideText); x += 3) {
+            for (var x = LEFT; x < LEFT + INSET + BoldDigits.width(outsideText); x += 3) {
                 dc.drawPoint(x, WeatherField.TOP + WeatherField.ICON_HEIGHT + 1);
             }
         }
-        return room;
     }
 }

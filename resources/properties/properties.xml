@@ -11,5 +11,7 @@
     <property id="footerMode" type="number">0</property>
     <property id="reliefPriority" type="number">0</property>
     <property id="reliefFormat" type="number">0</property>
-    <property id="footerFallback" type="number">0</property>
+    <property id="footerFallback" type="number">1</property>
+    <property id="pressureAlert" type="boolean">true</property>
+    <property id="hourMetric" type="string">distance</property>
 </properties>

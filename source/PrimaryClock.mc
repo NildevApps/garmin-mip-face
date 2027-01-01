@@ -162,36 +162,9 @@ module PrimaryClockGlyphs {
 }
 
 class PrimaryClock {
-    private var layer;
-    private var lastWidth;
-    private var lastHeight;
-    private var lastHour;
-    private var lastMinute;
-
     function initialize() {}
 
-    function draw(dc, x, y, width, height, hour, minute) {
-        var resized = layer == null || width != lastWidth || height != lastHeight;
-        if (resized) {
-            if (Graphics has :createBufferedBitmap) {
-                layer = Graphics.createBufferedBitmap({:width => width, :height => height}).get();
-            } else {
-                layer = new Graphics.BufferedBitmap({:width => width, :height => height});
-            }
-        }
-        if (resized || hour != lastHour || minute != lastMinute) {
-            lastWidth = width;
-            lastHeight = height;
-            lastHour = hour;
-            lastMinute = minute;
-            var canvas = layer.getDc();
-            canvas.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-            canvas.clear();
-            drawValues(canvas, 0, 0, width, height, hour, minute);
-        }
-        dc.drawBitmap(x, y, layer);
-    }
-
+    // Draw directly into the cleared face to preserve heap for sensor data.
     function drawValues(dc, x, y, width, height, hour, minute) {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         drawPair(dc, x, y, width, height, 0, hour);
@@ -201,9 +174,10 @@ class PrimaryClock {
     }
 
     function drawPair(dc, x, y, width, height, row, value) {
-        var leftWidth = PrimaryClockGlyphs.WIDTH * width / PrimaryClockGlyphs.CLOCK_WIDTH;
-        var secondX = (PrimaryClockGlyphs.WIDTH + PrimaryClockGlyphs.DIGIT_GAP)
-            * width / PrimaryClockGlyphs.CLOCK_WIDTH;
+        var gap = (PrimaryClockGlyphs.DIGIT_GAP * width + PrimaryClockGlyphs.CLOCK_WIDTH / 2)
+            / PrimaryClockGlyphs.CLOCK_WIDTH;
+        var leftWidth = (width - gap) / 2;
+        var secondX = width - leftWidth;
         var top = row * height / PrimaryClockGlyphs.CLOCK_HEIGHT;
         var bottom = (row + PrimaryClockGlyphs.HEIGHT) * height / PrimaryClockGlyphs.CLOCK_HEIGHT;
         drawDigit(dc, x, y + top, leftWidth, bottom - top, value / 10);
@@ -214,18 +188,33 @@ class PrimaryClock {
         for (var py = 0; py < height; py++) {
             var row = py * PrimaryClockGlyphs.HEIGHT / height;
             var mask = PrimaryClockGlyphs.machinedRowMask(digit, row);
-            var run = -1;
-            for (var px = 0; px < width; px++) {
-                var bit = 1 << (px * PrimaryClockGlyphs.WIDTH / width);
-                var white = (mask & bit) != 0;
-                if (white && run < 0) { run = px; }
-                if (!white && run >= 0) {
-                    dc.drawLine(x + run, y + py, x + px - 1, y + py);
-                    run = -1;
+            // Scan runs on the original glyph grid before mapping them to
+            // display pixels. Native-size digits retain every groove pixel.
+            var start = 0;
+            while (mask != 0) {
+                while ((mask & 1) == 0) {
+                    mask >>= 1;
+                    start++;
                 }
+                var end = start;
+                while ((mask & 1) != 0) {
+                    mask >>= 1;
+                    end++;
+                }
+                var left = (start * width + PrimaryClockGlyphs.WIDTH - 1) / PrimaryClockGlyphs.WIDTH;
+                var right = (end * width + PrimaryClockGlyphs.WIDTH - 1) / PrimaryClockGlyphs.WIDTH;
+                // A narrow digit can otherwise lose a one-pixel internal
+                // groove when both sides map to the same display column.
+                if (width < PrimaryClockGlyphs.WIDTH && mask != 0 && right > left + 1) {
+                    var next = end;
+                    var remaining = mask;
+                    while ((remaining & 1) == 0) { remaining >>= 1; next++; }
+                    var nextLeft = (next * width + PrimaryClockGlyphs.WIDTH - 1) / PrimaryClockGlyphs.WIDTH;
+                    if (nextLeft == right) { right--; }
+                }
+                if (right > left) { dc.drawLine(x + left, y + py, x + right - 1, y + py); }
+                start = end;
             }
-            if (run >= 0) { dc.drawLine(x + run, y + py, x + width - 1, y + py); }
         }
     }
 }
-

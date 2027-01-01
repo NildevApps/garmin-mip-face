@@ -76,7 +76,6 @@ function trainingReadings(logger) {
 function trainingCellBounds(logger) {
     var row = new TrainingRow();
     for (var id = 0; id < TrainingMetrics.ITEMS.size(); id++) {
-        Test.assert(TrainingMetrics.fits(id));
         var item = TrainingMetrics.ITEMS[id];
         var labels = [item[TrainingMetrics.WIDEST], "--"];
         for (var k = 0; k < labels.size(); k++) {
@@ -86,11 +85,12 @@ function trainingCellBounds(logger) {
             focused.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
             row.drawCell(normal, 0, 0, id, labels[k], false);
             row.drawCell(focused, 0, 0, id, labels[k], true);
-            var left = 30 - BoldDigits.width(labels[k], 1);
-            for (var y = 0; y < 12; y++) {
-                Test.assertEqual(0, normal.rows[y] & (1 << (left - 1)));
-                Test.assertEqual(0, normal.rows[y] & (1 << 30));
-                Test.assertEqual(0x7fffffff, normal.rows[y] ^ focused.rows[y]);
+            var left = ActivityCell.WIDTH - 1 - ActivityText.width(labels[k]);
+            Test.assert(left > TrainingMetrics.scaledIconWidth(item[TrainingMetrics.ICON_WIDTH]));
+            for (var y = 0; y < ActivityCell.HEIGHT; y++) {
+                Test.assertEqual(0l, normal.rows[y] & (1l << (left - 1)));
+                Test.assertEqual(0l, normal.rows[y] & (1l << (ActivityCell.WIDTH - 1)));
+                Test.assertEqual(((1l << ActivityCell.WIDTH) - 1), normal.rows[y] ^ focused.rows[y]);
             }
             Test.assert(focused.white);
         }

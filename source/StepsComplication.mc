@@ -1,3 +1,5 @@
+import Toybox.Graphics;
+
 class StepsComplication {
     // Original split-heel footprints, drawn on an 8 x 8 grid inside the badge.
     const FOOTPRINTS = [
@@ -27,11 +29,12 @@ class StepsComplication {
     }
 
     function drawValues(dc, x, y, count, goal) {
-        GoalBadge.draw(dc, x + BADGE_X, y, GoalBadge.fillHeight(count, goal), FOOTPRINTS);
+        GoalBadge.drawSized(dc, x + BADGE_X, y + 1, GoalBadge.fillHeight(count, goal), FOOTPRINTS, ActivityCell.ICON_SIZE);
         var label = countText(count);
-        var left = x + ActivityCell.ROW_WIDTH - RIGHT_INSET - BoldDigits.width(label, 1);
+        var left = x + ActivityCell.ROW_WIDTH - RIGHT_INSET - ActivityText.width(label);
         // Keep a two-pixel gutter even for a six-digit day.
-        var minLeft = x + BADGE_X + GoalBadge.SIZE + 2;
-        BoldDigits.draw(dc, left < minLeft ? minLeft : left, y + ActivityCell.LABEL_Y, label, 1);
+        var minLeft = x + BADGE_X + ActivityCell.ICON_SIZE + 2;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        ActivityText.draw(dc, left < minLeft ? minLeft : left, y + 1, label);
     }
 }

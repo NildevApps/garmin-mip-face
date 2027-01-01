@@ -106,3 +106,29 @@ function primaryClockDrawing(logger) {
     }
     return true;
 }
+
+(:test)
+function primaryClockNarrowGrooves(logger) {
+    var clock = new PrimaryClock();
+    var width = 20;
+    for (var digit = 0; digit < 10; digit++) {
+        var canvas = new PrimaryClockCanvas(width, PrimaryClockGlyphs.HEIGHT);
+        clock.drawDigit(canvas, 0, 0, width, PrimaryClockGlyphs.HEIGHT, digit);
+        var groovePixels = 0;
+        for (var row = 0; row < PrimaryClockGlyphs.HEIGHT; row++) {
+            var solid = PrimaryClockGlyphs.rowMask(digit, row);
+            for (var col = 0; col < width; col++) {
+                var bit = 1 << (col * PrimaryClockGlyphs.WIDTH / width);
+                var lit = canvas.lit(col, row);
+                if (lit) { Test.assert((solid & bit) != 0); }
+                else if ((solid & bit) != 0) {
+                    Test.assert(row >= PrimaryClockGlyphs.GROOVE_START);
+                    Test.assert(row < PrimaryClockGlyphs.GROOVE_START + PrimaryClockGlyphs.GROOVE_HEIGHT);
+                    groovePixels++;
+                }
+            }
+        }
+        Test.assert(groovePixels > 0);
+    }
+    return true;
+}

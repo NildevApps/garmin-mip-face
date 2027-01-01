@@ -35,17 +35,18 @@ class HeartRateComplication {
 
     function drawValue(dc, x, y, bpm) {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        // Two lobes and a solid taper, 9 x 8 pixels.
-        dc.fillRectangle(x + 2, y + 2, 2, 1);
-        dc.fillRectangle(x + 7, y + 2, 2, 1);
-        dc.fillRectangle(x + 1, y + 3, 4, 1);
-        dc.fillRectangle(x + 6, y + 3, 4, 1);
-        dc.fillRectangle(x + 1, y + 4, 9, 2);
-        for (var i = 1; i <= 4; i++) {
-            dc.fillRectangle(x + 1 + i, y + 5 + i, 9 - 2 * i, 1);
+        // Leave two pixels between the heart and a three-digit pulse.
+        dc.fillRectangle(x + 2, y + 2, 5, 2);
+        dc.fillRectangle(x + 11, y + 2, 5, 2);
+        dc.fillRectangle(x + 1, y + 4, 7, 2);
+        dc.fillRectangle(x + 10, y + 4, 7, 2);
+        dc.fillRectangle(x, y + 6, 18, 4);
+        for (var i = 1; i <= 8; i++) {
+            dc.fillRectangle(x + i, y + 9 + i, 18 - 2 * i, 1);
         }
         var label = valid(bpm) ? bpm.format("%d") : "--";
         var right = x + ActivityCell.WIDTH - 2; // Leave air before the divider.
-        BoldDigits.draw(dc, right - BoldDigits.width(label, 1), y + ActivityCell.LABEL_Y, label, 1);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        ActivityText.draw(dc, right - ActivityText.width(label), y + 1, label);
     }
 }

@@ -96,7 +96,7 @@ class SecondClock {
     }
 
     function draw(dc, now) {
-        dc.drawText(69, 6, Graphics.FONT_XTINY, SecondZone.CITIES[index][1], Graphics.TEXT_JUSTIFY_CENTER);
-        dc.drawText(69, 24, Graphics.FONT_TINY, textAt(now), Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(69, 0, Graphics.FONT_XTINY, SecondZone.CITIES[index][1], Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(69, 18, FaceText.FONT, textAt(now), Graphics.TEXT_JUSTIFY_CENTER);
     }
 }

@@ -29,23 +29,38 @@ class MipApp extends Application.AppBase {
 
 // Native pixels on the 176px MIP display. A one-pixel divider separates cells.
 module ActivityCell {
-    const WIDTH = 31;
+    const WIDTH = 47;
     const ROW_WIDTH = 2 * WIDTH + 1;
-    const HEIGHT = 12;
-    const LABEL_Y = 2;
+    const HEIGHT = 20;
+    const PITCH = 21;
+    const ICON_SIZE = HEIGHT - 2;
+}
+
+// FONT_TINY has six pixels of leading above its numerals on the Instinct.
+module FaceText {
+    const FONT = Graphics.FONT_TINY;
+    const LEADING = 6;
+
+    function width(dc, label) {
+        return dc.getTextWidthInPixels(label, FONT);
+    }
+
+    function draw(dc, x, top, label) {
+        dc.drawText(x, top - LEADING, FONT, label, Graphics.TEXT_JUSTIFY_LEFT);
+    }
 }
 
 class MipFace extends WatchUi.WatchFace {
     // The reference layout uses a square 176-unit coordinate grid.
     const DESIGN_GRID_SIZE = 176;
-    const BATTERY_SLOT_X = 15;
-    const BATTERY_SLOT_Y = 52;
-    const BATTERY_SLOT_WIDTH = 29;
-    const BATTERY_SLOT_HEIGHT = 63;
-    const PRIMARY_CLOCK_X = 48;
-    const PRIMARY_CLOCK_Y = 47;
-    const ACTIVITY_X = 98;
-    const ACTIVITY_Y = 78;
+    const BATTERY_SLOT_X = 3;
+    const BATTERY_SLOT_Y = 49;
+    const BATTERY_SLOT_WIDTH = 19;
+    const BATTERY_SLOT_HEIGHT = 75;
+    const PRIMARY_CLOCK_X = 24;
+    const PRIMARY_CLOCK_Y = 43;
+    const ACTIVITY_X = 77;
+    const ACTIVITY_Y = 74;
 
     private var sky;
     private var secondClock;
@@ -108,11 +123,11 @@ class MipFace extends WatchUi.WatchFace {
             displayHeight * BATTERY_SLOT_Y / DESIGN_GRID_SIZE,
             displayWidth * BATTERY_SLOT_WIDTH / DESIGN_GRID_SIZE,
             displayHeight * BATTERY_SLOT_HEIGHT / DESIGN_GRID_SIZE);
-        primaryClock.draw(dc,
+        primaryClock.drawValues(dc,
             displayWidth * PRIMARY_CLOCK_X / DESIGN_GRID_SIZE,
             displayHeight * PRIMARY_CLOCK_Y / DESIGN_GRID_SIZE,
-            displayWidth * PrimaryClockGlyphs.CLOCK_WIDTH / DESIGN_GRID_SIZE,
-            displayHeight * PrimaryClockGlyphs.CLOCK_HEIGHT / DESIGN_GRID_SIZE,
+            displayWidth * 51 / DESIGN_GRID_SIZE,
+            displayHeight * 93 / DESIGN_GRID_SIZE,
             clock.hour, clock.min);
 
         var divider = ACTIVITY_X + ActivityCell.WIDTH;
@@ -121,17 +136,14 @@ class MipFace extends WatchUi.WatchFace {
         heartRate.draw(dc, ACTIVITY_X, ACTIVITY_Y);
         floors.draw(dc, divider + 1, ACTIVITY_Y, activity);
         dc.fillRectangle(divider, ACTIVITY_Y, 1, ActivityCell.HEIGHT);
-        var pitch = ActivityCell.HEIGHT + 5;
+        var pitch = ActivityCell.PITCH;
         var stepsY = ACTIVITY_Y + pitch;
         steps.draw(dc, ACTIVITY_X, stepsY, activity);
         training.draw(dc, ACTIVITY_X, stepsY + pitch, metrics, focus, activity, now.value());
-        for (var i = 0; i < 3; i++) {
-            dc.fillRectangle(ACTIVITY_X, ACTIVITY_Y + i * pitch + ActivityCell.HEIGHT + 2,
-                ActivityCell.ROW_WIDTH, 1);
-        }
         if (focus == null) {
-            weather.draw(dc, now.value());
-            footer.draw(dc, now.value(), clock, weather);
+            var room = weather.draw(dc, now.value());
+            footer.drawStatus(dc, now.value(), weather, room);
+            footer.drawDate(dc, clock);
         }
     }
 }

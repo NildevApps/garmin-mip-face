@@ -15,10 +15,6 @@ module BatteryData {
         return rounded < 1 ? 1 : (rounded > 99 ? 99 : rounded);
     }
 
-    function percentText(value) {
-        return value == null ? "--" : value.format("%d") + "%";
-    }
-
     function daysText(value) {
         if (value == null || value < 0) { return "--"; }
         if (value < 1) { return "<1d"; }
@@ -60,7 +56,7 @@ module BatterySettings {
 }
 
 class BatteryComplication {
-    const REFERENCE_BODY_WIDTH = 29;
+    const REFERENCE_BODY_WIDTH = 19;
     private var showFill;
 
     function initialize() { reload(); }
@@ -107,49 +103,51 @@ class BatteryComplication {
         if (charging) {
             drawBolt(dc, centerX, bodyY + bodyHeight / 2, width, fillTop);
         } else {
-            drawLabel(dc, centerX, bodyY + bodyHeight / 3, width,
-                BatteryData.percentText(percent), fillTop);
-            drawLabel(dc, centerX, bodyY + bodyHeight * 3 / 4, width,
-                BatteryData.daysText(days), fillTop);
-            // Short separator, distinct from the full-width level boundary.
-            var dividerY = bodyY + bodyHeight * 13 / 24;
-            var dividerHalf = width / 3;
-            dc.setColor(BatteryData.labelFilled(fillTop, dividerY)
-                ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(centerX - dividerHalf, dividerY, centerX + dividerHalf, dividerY);
+            drawLabel(dc, centerX, bodyY + bodyHeight / 2, BatteryData.daysText(days), fillTop);
             drawSolar(dc, x, y + height + edge * 3, width, BatteryData.solarBars(solar));
         }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
     }
 
-    function drawLabel(dc, centerX, centerY, bodyWidth, label, fillTop) {
-        // The 4-character worst case (100%) must fit without shrinking
-        // individual values. Scale every glyph uniformly from the same grid.
-        var unit = bodyWidth.toFloat() / REFERENCE_BODY_WIDTH;
-        var glyphHeight = BoldDigits.height(unit);
-        var labelWidth = BoldDigits.width(label, unit);
-        var left = centerX - labelWidth / 2;
-        var top = centerY - glyphHeight / 2;
-        var filled = BatteryData.labelFilled(fillTop, centerY);
-        var foreground = filled ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE;
-        var background = filled ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK;
-        // Only mask the actual text and its one-pixel clear margin. A
-        // full-width framed envelope used to hide changes in the level.
-        // Keep left/right fill rails intact and never move the text itself.
-        var padding = Math.round(unit).toNumber();
-        if (padding < 1) { padding = 1; }
-        var boxWidth = labelWidth + padding * 2;
-        var boxLeft = left - padding;
-        var boxTop = top - padding;
-        var boxHeight = glyphHeight + padding * 2;
-        if (BatteryData.labelTransition(fillTop, boxTop, boxTop + boxHeight)) {
-            // A borderless contrast cutout merges with the surrounding
-            // fill at either edge. Both side rails continue moving.
-            dc.setColor(background, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(boxLeft, boxTop, boxWidth, boxHeight);
+    // The Instinct cannot rotate drawText. These 7x13 bitmap columns
+    // run bottom to top, with the low bit at the left of each screen row.
+    const CHARS = "0123456789d-<+";
+    const COLUMNS = [
+        0x0ffe,0x1fff,0x1803,0x1803,0x1803,0x1fff,0x0ffe, // 0
+        0x180c,0x180e,0x1fff,0x1fff,0x1800,0x1800,0x1800, // 1
+        0x1c06,0x1e07,0x1b03,0x1983,0x18c3,0x187f,0x183e, // 2
+        0x0c06,0x1c07,0x1863,0x1863,0x1863,0x1fff,0x0fbe, // 3
+        0x03c0,0x03f0,0x033c,0x030f,0x1fff,0x1fff,0x0300, // 4
+        0x0c7f,0x1c7f,0x1863,0x1863,0x1863,0x1fe3,0x0fc3, // 5
+        0x0ffc,0x1ffe,0x1867,0x1863,0x1863,0x1fe3,0x0fc0, // 6
+        0x0003,0x1c03,0x1f03,0x03c3,0x00f3,0x003f,0x000f, // 7
+        0x0fbe,0x1fff,0x1863,0x1863,0x1863,0x1fff,0x0fbe, // 8
+        0x007e,0x18ff,0x18c3,0x18c3,0x1cc3,0x0fff,0x07fe, // 9
+        0x0fe0,0x1ff0,0x1830,0x1830,0x1830,0x1fff,0x1fff, // d
+        0,0xc0,0xc0,0xc0,0xc0,0xc0,0,                   // -
+        0xc0,0x1e0,0x330,0x618,0xc0c,0x1806,0,          // <
+        0xc0,0xc0,0xc0,0x7f8,0x7f8,0xc0,0xc0            // +
+    ];
+
+    function drawLabel(dc, cx, cy, label, fillTop) {
+        var length = label.length() * 9 - 2;
+        var top = cy - length / 2;
+        var filled = BatteryData.labelFilled(fillTop, cy);
+        if (BatteryData.labelTransition(fillTop, top - 1, top + length + 1)) {
+            dc.setColor(filled ? Graphics.COLOR_WHITE : Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(cx - 7, top - 1, 15, length + 2);
         }
-        dc.setColor(foreground, Graphics.COLOR_TRANSPARENT);
-        BoldDigits.draw(dc, left, top, label, unit);
+        dc.setColor(filled ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        for (var i = 0; i < label.length(); i++) {
+            var offset = 7 * CHARS.find(label.substring(i, i + 1));
+            var bottom = top + length - 1 - i * 9;
+            for (var col = 0; col < 7; col++) {
+                var bits = COLUMNS[offset + col];
+                for (var row = 0; row < 13; row++) {
+                    if ((bits & (1 << row)) != 0) { dc.drawPoint(cx - 6 + row, bottom - col); }
+                }
+            }
+        }
     }
 
     function drawBolt(dc, cx, cy, width, fillTop) {
@@ -170,13 +168,11 @@ class BatteryComplication {
 
     function drawSolar(dc, x, y, width, bars) {
         if (bars == 0) { return; }
-        // Original eight-ray sun, using a ring and separated radial strokes.
-        // At native size: 13px icon, with room for all four intensity bars.
-        var radius = width / 9;
-        var ray = width * 6 / 29;
-        var inner = width * 5 / 29;
-        var diagonalInner = width * 3 / 29;
-        var diagonalOuter = width * 4 / 29;
+        var ray = width / 4;
+        var radius = ray / 2;
+        var inner = ray - 1;
+        var diagonalInner = radius;
+        var diagonalOuter = ray - 1;
         var cx = x + ray;
         var cy = y + ray;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -191,7 +187,7 @@ class BatteryComplication {
                     cx + sx * diagonalOuter, cy + sy * diagonalOuter);
             }
         }
-        var start = cx + ray + width * 3 / 29;
+        var start = cx + ray + 3;
         var step = (x + width - start) / BatteryData.SOLAR_BAR_COUNT;
         var barWidth = step > 1 ? step - 1 : 1;
         for (var i = 0; i < bars; i++) {

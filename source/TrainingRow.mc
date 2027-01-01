@@ -21,11 +21,7 @@ module TrainingMetrics {
             [0,462,1023,1023,510,252,120,48,0,1023,1023]]
     ];
 
-    function fits(id) {
-        var item = ITEMS[id];
-        // One clear column between icon and text, one before the divider.
-        return item[ICON_WIDTH] + 2 + BoldDigits.width(item[WIDEST], 1) <= ActivityCell.WIDTH;
-    }
+    function scaledIconWidth(width) { return width == 6 ? 9 : ActivityCell.ICON_SIZE; }
 
     function decode(value) {
         if (value != null) {
@@ -35,8 +31,8 @@ module TrainingMetrics {
                 var right = value.substring(split + 1, value.length());
                 var pair = [null, null];
                 for (var i = 0; i < ITEMS.size(); i++) {
-                    if (ITEMS[i][KEY].equals(left) && fits(i)) { pair[0] = i; }
-                    if (ITEMS[i][KEY].equals(right) && fits(i)) { pair[1] = i; }
+                    if (ITEMS[i][KEY].equals(left)) { pair[0] = i; }
+                    if (ITEMS[i][KEY].equals(right)) { pair[1] = i; }
                 }
                 if (pair[0] != null && pair[1] != null && pair[0] != pair[1]) { return pair; }
             }
@@ -147,21 +143,22 @@ class TrainingRow {
 
     function drawCell(dc, x, y, id, text, selected) {
         var item = TrainingMetrics.ITEMS[id];
-        var left = x + ActivityCell.WIDTH - 1 - BoldDigits.width(text, 1);
-        var iconWidth = item[TrainingMetrics.ICON_WIDTH];
+        var left = x + ActivityCell.WIDTH - 1 - ActivityText.width(text);
+        var sourceWidth = item[TrainingMetrics.ICON_WIDTH];
+        var iconWidth = TrainingMetrics.scaledIconWidth(sourceWidth);
         var iconX = x + (left - x - iconWidth) / 2;
         if (selected) {
             dc.fillRectangle(x, y, ActivityCell.WIDTH, ActivityCell.HEIGHT);
-            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         }
+        dc.setColor(selected ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         var glyph = item[TrainingMetrics.GLYPH];
-        for (var row = 0; row < glyph.size(); row++) {
-            var bits = glyph[row];
+        for (var row = 0; row < ActivityCell.ICON_SIZE; row++) {
+            var bits = glyph[row * glyph.size() / ActivityCell.ICON_SIZE];
             for (var col = 0; col < iconWidth; col++) {
-                if ((bits & (1 << col)) != 0) { dc.drawPoint(iconX + col, y + row); }
+                if ((bits & (1 << (col * sourceWidth / iconWidth))) != 0) { dc.drawPoint(iconX + col, y + 1 + row); }
             }
         }
-        BoldDigits.draw(dc, left, y + ActivityCell.LABEL_Y, text, 1);
+        ActivityText.draw(dc, left, y + 1, text);
         if (selected) { dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK); }
     }
 }

@@ -4,17 +4,17 @@ import Toybox.Application;
 
 (:test)
 function batteryValues(logger) {
-    Test.assertEqual("0%", BatteryData.percentText(BatteryData.percentage(0.0)));
-    Test.assertEqual("9%", BatteryData.percentText(BatteryData.percentage(9.0)));
-    Test.assertEqual("10%", BatteryData.percentText(BatteryData.percentage(10.0)));
-    Test.assertEqual("99%", BatteryData.percentText(BatteryData.percentage(99.0)));
-    Test.assertEqual("100%", BatteryData.percentText(BatteryData.percentage(100.0)));
-    Test.assertEqual("63%", BatteryData.percentText(BatteryData.percentage(63.3)));
-    Test.assertEqual("1%", BatteryData.percentText(BatteryData.percentage(0.4)));
-    Test.assertEqual("99%", BatteryData.percentText(BatteryData.percentage(99.9)));
-    Test.assertEqual("100%", BatteryData.percentText(BatteryData.percentage(101.0)));
-    Test.assertEqual("--", BatteryData.percentText(BatteryData.percentage(null)));
-    Test.assertEqual("--", BatteryData.percentText(BatteryData.percentage(-1.0)));
+    Test.assertEqual(0, BatteryData.percentage(0.0));
+    Test.assertEqual(9, BatteryData.percentage(9.0));
+    Test.assertEqual(10, BatteryData.percentage(10.0));
+    Test.assertEqual(99, BatteryData.percentage(99.0));
+    Test.assertEqual(100, BatteryData.percentage(100.0));
+    Test.assertEqual(63, BatteryData.percentage(63.3));
+    Test.assertEqual(1, BatteryData.percentage(0.4));
+    Test.assertEqual(99, BatteryData.percentage(99.9));
+    Test.assertEqual(100, BatteryData.percentage(101.0));
+    Test.assert(BatteryData.percentage(null) == null);
+    Test.assert(BatteryData.percentage(-1.0) == null);
     Test.assertEqual("--", BatteryData.daysText(null));
     Test.assertEqual("--", BatteryData.daysText(-1.0));
     Test.assertEqual("<1d", BatteryData.daysText(0.5));
@@ -96,7 +96,7 @@ class BatteryCanvas {
         rectangles = 0;
         lines = 0;
         points = 0;
-        var edge = width / 29;
+        var edge = width / 19;
         if (edge < 1) { edge = 1; }
         leftRailX = minX + edge;
         rightRailX = maxX - edge;
@@ -168,19 +168,16 @@ class BatteryCanvas {
 (:test)
 function batteryBoldGlyphs(logger) {
     var battery = new BatteryComplication();
-    var chars = "0123456789%d-<+";
-    // Original thin glyph pixel counts; every replacement should add ink
-    // without increasing the 5x9 box or changing contrast polarity.
-    var thinInk = [20, 15, 16, 17, 17, 19, 19, 13, 21, 19, 17, 18, 5, 9, 9];
+    var chars = battery.CHARS;
     for (var i = 0; i < chars.length(); i++) {
         var glyph = chars.substring(i, i + 1);
-        var white = new BatteryCanvas(27, 68, 5, 9);
-        battery.drawLabel(white, 29, 72, 29, glyph, 78);
-        Test.assert(white.points > thinInk[i]);
+        var white = new BatteryCanvas(23, 69, 13, 7);
+        battery.drawLabel(white, 29, 72, glyph, 78);
+        Test.assert(white.points > 0);
         Test.assert(!white.mixedPoints);
         Test.assertEqual(Graphics.COLOR_WHITE, white.pointColor);
-        var black = new BatteryCanvas(27, 68, 5, 9);
-        battery.drawLabel(black, 29, 72, 29, glyph, 67);
+        var black = new BatteryCanvas(23, 69, 13, 7);
+        battery.drawLabel(black, 29, 72, glyph, 67);
         Test.assertEqual(white.points, black.points);
         Test.assert(!black.mixedPoints);
         Test.assertEqual(Graphics.COLOR_BLACK, black.pointColor);
@@ -195,44 +192,44 @@ function batteryDrawing(logger) {
     // 176x176 device slot and a doubled layout for scalability.
     for (var scale = 1; scale <= 2; scale++) {
         for (var i = 0; i < values.size(); i++) {
-            var canvas = new BatteryCanvas(15 * scale, 52 * scale, 29 * scale, 80 * scale);
-            battery.drawValues(canvas, 15 * scale, 52 * scale, 29 * scale,
+            var canvas = new BatteryCanvas(3 * scale, 49 * scale, 19 * scale, 80 * scale);
+            battery.drawValues(canvas, 3 * scale, 49 * scale, 19 * scale,
                 63 * scale, values[i], 16.5, false, 100, true);
             Test.assertEqual(0, canvas.bolts);
             Test.assertEqual(1, canvas.circles);
-            Test.assertEqual(9, canvas.lines); // Eight solar rays and a label divider.
+            Test.assertEqual(8, canvas.lines); // Only the solar rays.
         }
-        var wired = new BatteryCanvas(15 * scale, 52 * scale, 29 * scale, 63 * scale);
-        battery.drawValues(wired, 15 * scale, 52 * scale, 29 * scale, 63 * scale,
+        var wired = new BatteryCanvas(3 * scale, 49 * scale, 19 * scale, 63 * scale);
+        battery.drawValues(wired, 3 * scale, 49 * scale, 19 * scale, 63 * scale,
             63, 16.5, true, 100, true);
         Test.assertEqual(1, wired.bolts);
         Test.assertEqual(0, wired.circles);
     }
     // When the level crosses a line of text, all glyph pixels still have
-    // the same polarity, including the worst-width 100% label.
-    var dark = new BatteryCanvas(15, 60, 29, 25);
-    battery.drawLabel(dark, 29, 72, 29, "100%", 73);
+    // the same polarity, including the longest day estimate.
+    var dark = new BatteryCanvas(20, 52, 19, 41);
+    battery.drawLabel(dark, 29, 72, "999d", 73);
     Test.assert(!dark.mixedPoints);
     Test.assertEqual(Graphics.COLOR_WHITE, dark.pointColor);
     Test.assertEqual(1, dark.rectangles);
-    var light = new BatteryCanvas(15, 60, 29, 25);
-    battery.drawLabel(light, 29, 72, 29, "100%", 71);
+    var light = new BatteryCanvas(20, 52, 19, 41);
+    battery.drawLabel(light, 29, 72, "999d", 71);
     Test.assert(!light.mixedPoints);
     Test.assertEqual(Graphics.COLOR_BLACK, light.pointColor);
     Test.assertEqual(1, light.rectangles);
     // At the exact cutout edges the overlay must disappear.
-    var full = new BatteryCanvas(15, 60, 29, 25);
-    battery.drawLabel(full, 29, 72, 29, "100%", 67);
+    var full = new BatteryCanvas(20, 52, 19, 41);
+    battery.drawLabel(full, 29, 72, "999d", 54);
     Test.assertEqual(0, full.rectangles);
     Test.assertEqual(Graphics.COLOR_BLACK, full.pointColor);
-    var empty = new BatteryCanvas(15, 60, 29, 25);
-    battery.drawLabel(empty, 29, 72, 29, "100%", 78);
+    var empty = new BatteryCanvas(20, 52, 19, 41);
+    battery.drawLabel(empty, 29, 72, "999d", 90);
     Test.assertEqual(0, empty.rectangles);
     Test.assertEqual(Graphics.COLOR_WHITE, empty.pointColor);
     // Disabled background: only the battery frame and terminal are drawn,
-    // regardless of charge percentage; the actual values remain visible.
-    var noFill = new BatteryCanvas(15, 52, 29, 80);
-    battery.drawValues(noFill, 15, 52, 29, 63, 100, 16.5, false, 0, false);
+    // regardless of charge percentage; the estimate remains visible.
+    var noFill = new BatteryCanvas(3, 49, 19, 80);
+    battery.drawValues(noFill, 3, 49, 19, 63, 100, 16.5, false, 0, false);
     Test.assertEqual(2, noFill.rectangles);
     Test.assert(!noFill.mixedPoints);
     Test.assertEqual(Graphics.COLOR_WHITE, noFill.pointColor);
@@ -243,12 +240,14 @@ function batteryDrawing(logger) {
 function batteryVisibleLevel(logger) {
     var battery = new BatteryComplication();
     // Check every percentage, including 75/70, with a worst-width day
-    // estimate. Neither label may overwrite either moving level rail.
-    for (var scale = 1; scale <= 2; scale++) {
-        var x = 15 * scale;
-        var y = 52 * scale;
-        var width = 29 * scale;
-        var height = 63 * scale;
+    // estimate. The rotated label must leave both fill rails visible.
+    var slots = [[3, 49, 19, 63], [6, 98, 38, 126]];
+    for (var i = 0; i < slots.size(); i++) {
+        var x = slots[i][0];
+        var y = slots[i][1];
+        var width = slots[i][2];
+        var height = slots[i][3];
+        var scale = width / 19;
         var bodyY = y + height / 20;
         var bottom = y + height - scale;
         var interior = bottom - (bodyY + scale);

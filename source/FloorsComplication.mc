@@ -1,3 +1,5 @@
+import Toybox.Graphics;
+
 class FloorsComplication {
     // Original three-step silhouette inside the 12px badge. Each pair
     // gives the horizontal offset and width of a stroke, from top to bottom.
@@ -20,10 +22,11 @@ class FloorsComplication {
 
     function drawValues(dc, x, y, count, goal) {
         var label = countText(count);
-        var left = x + ActivityCell.WIDTH - BoldDigits.width(label, 1);
+        var left = x + ActivityCell.WIDTH - ActivityText.width(label);
         // Center the badge in the space before the right-aligned count.
-        GoalBadge.draw(dc, x + (left - x - GoalBadge.SIZE) / 2, y,
-            GoalBadge.fillHeight(count, goal), STAIRS);
-        BoldDigits.draw(dc, left, y + ActivityCell.LABEL_Y, label, 1);
+        GoalBadge.drawSized(dc, x + (left - x - ActivityCell.ICON_SIZE) / 2, y + 1,
+            GoalBadge.fillHeight(count, goal), STAIRS, ActivityCell.ICON_SIZE);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        ActivityText.draw(dc, left, y + 1, label);
     }
 }

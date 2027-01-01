@@ -17,13 +17,10 @@ class SkyComplication {
     const FULL_PHASE = 0.5;
     const NEW_MOON_COSINE = 0.995;
 
-    const GLYPH_WIDTH = 5;
-    const GLYPH_ROWS = 9;
-    const DIGIT_STEP = GLYPH_WIDTH + 1;
-    const DASH = 10;
+    const DIGIT_STEP = BoldDigits.WIDTH + 1;
     // Centre the 31-pixel row higher in the circle to clear the moving marker.
-    const TIME_TOP = 38;
-    const TIME_BOTTOM = TIME_TOP + GLYPH_ROWS - 1;
+    const TIME_TOP = 36;
+    const TIME_BOTTOM = TIME_TOP + BoldDigits.HEIGHT - 1;
     const ARROW_X = CENTER_X - 13;
     const ARROW_SIZE = 2;
     const TIME_X = ARROW_X + ARROW_SIZE + 2;
@@ -35,21 +32,6 @@ class SkyComplication {
     private var markerX;
     private var markerY;
     private var data;
-    // Native 5x9 digits. Each column uses bit 0 for the top pixel.
-    private var glyphs = [
-        254, 257, 257, 257, 254, // 0
-        260, 258, 511, 256, 256, // 1
-        386, 321, 289, 273, 270, // 2
-        257, 273, 273, 273, 238, // 3
-        56, 36, 34, 511, 32, // 4
-        287, 273, 273, 273, 225, // 5
-        254, 273, 273, 273, 224, // 6
-        1, 385, 97, 25, 7, // 7
-        238, 273, 273, 273, 238, // 8
-        14, 273, 273, 273, 254, // 9
-        16, 16, 16, 16, 16 // -
-    ];
-
     function initialize() {
         data = new SkyData();
     }
@@ -130,17 +112,6 @@ class SkyComplication {
         }
     }
 
-    function digit(dc, x, n) {
-        for (var col = 0; col < GLYPH_WIDTH; col++) {
-            var bits = glyphs[n * GLYPH_WIDTH + col];
-            for (var row = 0; row < GLYPH_ROWS; row++) {
-                if ((bits & (1 << row)) != 0) {
-                    dc.drawPoint(x + col, TIME_TOP + row);
-                }
-            }
-        }
-    }
-
     function drawTime(dc, value, down) {
         var x = value == null ? CENTER_X - COLON_OFFSET : TIME_X;
         if (value != null) {
@@ -153,13 +124,13 @@ class SkyComplication {
         var hour = value == null ? null : value / SkyTime.MINUTES_PER_HOUR;
         var minute = value == null ? null : value % SkyTime.MINUTES_PER_HOUR;
         drawPair(dc, x, hour);
-        dc.drawPoint(x + COLON_OFFSET, TIME_TOP + 2);
-        dc.drawPoint(x + COLON_OFFSET, TIME_BOTTOM - 2);
+        dc.fillRectangle(x + COLON_OFFSET, TIME_TOP + 3, 1, 2);
+        dc.fillRectangle(x + COLON_OFFSET, TIME_BOTTOM - 3, 1, 2);
         drawPair(dc, x + MINUTE_OFFSET, minute);
     }
 
     function drawPair(dc, x, value) {
-        digit(dc, x, value == null ? DASH : value / 10);
-        digit(dc, x + DIGIT_STEP, value == null ? DASH : value % 10);
+        BoldDigits.drawDigit(dc, x, TIME_TOP, value == null ? BoldDigits.DASH : value / 10);
+        BoldDigits.drawDigit(dc, x + DIGIT_STEP, TIME_TOP, value == null ? BoldDigits.DASH : value % 10);
     }
 }

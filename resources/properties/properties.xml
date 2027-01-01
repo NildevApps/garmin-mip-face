@@ -3,6 +3,7 @@
     <property id="batteryFill" type="boolean">true</property>
     <property id="trainingRow" type="string">since,recovery</property>
     <property id="weatherPriority" type="string">weatherWind</property>
+    <property id="weatherDefault" type="number">0</property>
     <property id="weatherWind" type="boolean">true</property>
     <property id="weatherFeels" type="boolean">true</property>
     <property id="weatherUv" type="boolean">true</property>

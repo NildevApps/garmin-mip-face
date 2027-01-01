@@ -141,6 +141,8 @@ class MipFace extends WatchUi.WatchFace {
         steps.draw(dc, ACTIVITY_X, stepsY, activity);
         training.draw(dc, ACTIVITY_X, stepsY + pitch, metrics, focus, activity, now.value());
         if (focus == null) {
+            weather.update(now.value());
+            footer.update(now.value(), weather);
             var room = weather.draw(dc, now.value());
             footer.drawStatus(dc, now.value(), weather, room);
             footer.drawDate(dc, clock);

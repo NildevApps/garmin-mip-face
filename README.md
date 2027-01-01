@@ -16,6 +16,26 @@ minutes and average resting heart rate. Missing readings show `--`.
 The UserProfile permission supplies activity history and average resting
 heart rate. The face uses these readings locally.
 
+### Weather beside the hour
+
+**Weather → Default** selects the reading beside the hour. It starts with
+wind speed in km/h. You can also choose feels-like temperature, UV index,
+humidity or watch temperature. Missing readings show `--`.
+
+The weather toggles control which readings can temporarily replace your
+default when they reach their thresholds. **Top priority** wins when several
+qualify. Turn off all four toggles to keep the selected reading in place.
+
+Current conditions refresh every five minutes, or every minute when the
+observations are missing or stale. A dotted underline under the outside
+reading marks cached or undated conditions. The rain percentage uses
+Garmin's current chance of precipitation when available, otherwise the
+three-hour forecast peak. Hourly forecasts are requested at most once
+every ten minutes, when that rain fallback is needed or the adaptive
+footer detects fresh rain or wind of at least 15 km/h. For each active condition, the footer
+keeps the start time of the first two consecutive calm hours. The countdown
+uses the watch clock between forecast checks.
+
 For pixel checks, open the [native-resolution simulator](http://127.0.0.1:6080/vnc.html?autoconnect=true&resize=off) at 100% browser zoom. The scaled desktop can make thin lines look uneven.
 
 Run Docker Desktop in Linux container mode, then from the repository root run

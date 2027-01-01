@@ -1,4 +1,4 @@
-import Toybox.Time;
+import Toybox.Weather;
 import Toybox.Graphics;
 
 class Footer {
@@ -12,9 +12,10 @@ class Footer {
     private var priority;
     private var format;
     private var fallback;
-    private var revision;
-    private var active;
-    private var estimates;
+    const FORECAST_INTERVAL = 10 * 60;
+    private var checkedAt;
+    private var windAt;
+    private var rainAt;
 
     function initialize() {
         pressureData = new PressureData();
@@ -26,23 +27,30 @@ class Footer {
         priority = FooterSettings.selected(1);
         format = FooterSettings.selected(2);
         fallback = FooterSettings.selected(3);
-        revision = null;
     }
 
     function dateText(clock) {
         return DAYS[clock.day_of_week - 1] + " " + clock.day.format("%02d") + "/" + clock.month.format("%02d");
     }
 
+    function forecast() {
+        return Toybox has :Weather && Weather has :getHourlyForecast
+            ? Weather.getHourlyForecast() : null;
+    }
+
     function update(stamp, weather) {
-        if (revision == weather.revision) { return; }
-        revision = weather.revision;
-        active = [false, false];
-        estimates = [null, null];
-        if (!WeatherPolicy.fresh(weather.current, stamp)) { return; }
-        for (var i = 0; i < 2; i++) {
-            active[i] = ReliefPolicy.active(weather.current, i);
-            if (active[i]) { estimates[i] = ReliefPolicy.estimate(weather.hours, stamp, i); }
-        }
+        if (!weather.windy) { windAt = null; }
+        if (!weather.raining) { rainAt = null; }
+        var reliefNeeded = mode == 0 && (weather.windy || weather.raining);
+        if (!reliefNeeded && !weather.needsRainForecast) { return; }
+        if (checkedAt != null && stamp >= checkedAt && stamp - checkedAt < FORECAST_INTERVAL) { return; }
+        checkedAt = stamp;
+        // Garmin supplies the entire array. Keep it local and stop each
+        // search at the first pair of consecutive calm hours.
+        var hours = forecast();
+        if (weather.needsRainForecast) { weather.setForecastRain(WeatherPolicy.rainPeak(hours, stamp)); }
+        if (reliefNeeded && weather.windy) { windAt = ReliefPolicy.estimate(hours, stamp, ReliefPolicy.WIND); }
+        if (reliefNeeded && weather.raining) { rainAt = ReliefPolicy.estimate(hours, stamp, ReliefPolicy.RAIN); }
     }
 
     function fieldWidth(dc, text) { return INSET + FaceText.width(dc, text); }
@@ -59,12 +67,12 @@ class Footer {
     }
 
     function relief(dc, stamp, weather, room) {
-        if (!WeatherPolicy.fresh(weather.current, stamp) || (!active[0] && !active[1])) { return false; }
-        var wind = estimates[0] != null && estimates[0] > stamp;
-        var rain = estimates[1] != null && estimates[1] > stamp;
+        if (!weather.windy && !weather.raining) { return false; }
+        var wind = windAt != null && windAt > stamp;
+        var rain = rainAt != null && rainAt > stamp;
         if (wind && rain) {
-            var w = ReliefPolicy.countdown(estimates[0], stamp);
-            var r = ReliefPolicy.countdown(estimates[1], stamp);
+            var w = ReliefPolicy.countdown(windAt, stamp);
+            var r = ReliefPolicy.countdown(rainAt, stamp);
             var width = fieldWidth(dc, w) + fieldWidth(dc, r) + 3;
             if (width <= room) {
                 var x = WeatherField.RIGHT - width;
@@ -76,10 +84,12 @@ class Footer {
             }
         }
         var kind = priority;
-        if (wind || rain) {
-            if ((kind == ReliefPolicy.WIND && !wind) || (kind == ReliefPolicy.RAIN && !rain)) { kind = 1 - kind; }
-        } else if (!active[kind]) { kind = 1 - kind; }
-        var stampAt = estimates[kind];
+        if (wind != rain) {
+            kind = wind ? ReliefPolicy.WIND : ReliefPolicy.RAIN;
+        } else if (weather.windy != weather.raining) {
+            kind = weather.windy ? ReliefPolicy.WIND : ReliefPolicy.RAIN;
+        }
+        var stampAt = kind == ReliefPolicy.WIND ? windAt : rainAt;
         var label = format == 1 ? ReliefPolicy.countdown(stampAt, stamp) : ReliefPolicy.clockText(stampAt, stamp);
         drawRelief(dc, weather, WeatherField.RIGHT - fieldWidth(dc, label), kind, label);
         return true;
@@ -100,7 +110,6 @@ class Footer {
 
     function drawStatus(dc, stamp, weather, room) {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        update(stamp, weather);
         // Keep collecting pressure even while showing relief.
         pressureData.update(stamp);
         if (mode == 0 && relief(dc, stamp, weather, room)) { return; }

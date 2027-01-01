@@ -54,7 +54,19 @@ module WeatherPolicy {
         return best;
     }
 
-    // Require three consecutive hourly predictions starting within the next hour.
+    function rainChance(current) {
+        var chance = current != null && current has :precipitationChance
+            ? current.precipitationChance : null;
+        return percent(chance) ? chance : null;
+    }
+
+    // Garmin can supply cached conditions without an observation timestamp.
+    // Keep them visible, but distinguish them from fresh observations.
+    function displayable(current, now) {
+        return current != null && (current.observationTime == null ||
+            now - current.observationTime.value() <= 24 * HOUR);
+    }
+
     function rainPeak(hours, now) {
         if (hours == null) { return null; }
         var first = null;
@@ -114,6 +126,7 @@ class WeatherStrip {
         [0,0,48,120,252,0,511,0,511]       // fog
     ];
     private var priority;
+    private var normal;
     private var enabled;
     private var checkedAt;
     private var outsideText;
@@ -121,19 +134,27 @@ class WeatherStrip {
     private var rainText;
     private var adaptiveText;
     private var adaptiveIcon;
-    var current;
-    var hours;
-    var revision = 0;
+    var windy = false;
+    var raining = false;
+    private var freshUntil;
+    private var stale = false;
+    var needsRainForecast = true;
+    private var forecastRain;
 
     function initialize() { reload(); }
 
     function reload() {
-        priority = WeatherSettings.priority();
-        enabled = [];
-        for (var i = 0; i < WeatherSettings.KEYS.size(); i++) {
-            enabled.add(WeatherSettings.enabled(i));
+        var nextPriority = WeatherSettings.priority();
+        var nextNormal = WeatherSettings.normalReading();
+        if (priority != nextPriority || normal != nextNormal) { checkedAt = null; }
+        priority = nextPriority;
+        normal = nextNormal;
+        if (enabled == null) { enabled = new [WeatherSettings.KEYS.size()]; }
+        for (var i = 0; i < enabled.size(); i++) {
+            var value = WeatherSettings.enabled(i);
+            if (enabled[i] != value) { checkedAt = null; }
+            enabled[i] = value;
         }
-        checkedAt = null;
     }
 
     function label(value, suffix) {
@@ -195,60 +216,52 @@ class WeatherStrip {
         return ReliefPolicy.rainy(condition) == true ? RAIN : OUTSIDE;
     }
 
-    function latest(history) {
-        var sample = history == null ? null : history.next();
-        return sample == null ? null : sample.data;
-    }
-
-    function fallback() {
-        adaptiveIcon = WATCH_TEMP;
-        var value = null;
-        if (Toybox has :SensorHistory) {
-            var options = {:period => new Time.Duration(30 * 60), :order => SensorHistory.ORDER_NEWEST_FIRST};
-            if (SensorHistory has :getTemperatureHistory) {
-                value = latest(SensorHistory.getTemperatureHistory(options));
-            }
-            if (value == null && SensorHistory has :getElevationHistory) {
-                adaptiveIcon = ELEVATION;
-                value = latest(SensorHistory.getElevationHistory(options));
-            }
+    function watchTemperature() {
+        if (Toybox has :SensorHistory && SensorHistory has :getTemperatureHistory) {
+            var history = SensorHistory.getTemperatureHistory({
+                :period => new Time.Duration(30 * 60), :order => SensorHistory.ORDER_NEWEST_FIRST});
+            var sample = history == null ? null : history.next();
+            if (sample != null) { return sample.data; }
         }
-        if (value == null) { adaptiveIcon = ELEVATION; }
-        adaptiveText = label(value, adaptiveIcon == WATCH_TEMP ? "°" : "m");
+        return null;
     }
 
-    function refresh(now) {
-        current = null;
-        hours = null;
+    function refresh(now, current) {
+        windy = false;
+        raining = false;
+        freshUntil = null;
         var rain = null;
-        if (Toybox has :Weather) {
-            if (Weather has :getCurrentConditions) { current = Weather.getCurrentConditions(); }
-            if (Weather has :getHourlyForecast) {
-                hours = Weather.getHourlyForecast();
-                rain = WeatherPolicy.rainPeak(hours, now);
-            }
-        }
-        rainText = label(rain, "%");
         var outside = null;
         outsideIcon = OUTSIDE;
+        var values = null;
         var chosen = null;
-        if (WeatherPolicy.fresh(current, now)) {
+        stale = !WeatherPolicy.fresh(current, now);
+        if (WeatherPolicy.displayable(current, now)) {
+            if (!stale) {
+                freshUntil = current.observationTime.value() + 90 * 60;
+                windy = ReliefPolicy.active(current, ReliefPolicy.WIND);
+                raining = ReliefPolicy.active(current, ReliefPolicy.RAIN);
+            }
+            rain = WeatherPolicy.rainChance(current);
             outside = current.temperature;
             outsideIcon = conditionIcon(current.condition);
-            var values = [current.windSpeed == null ? null : current.windSpeed * 3.6,
+            values = [current.windSpeed == null ? null : current.windSpeed * 3.6,
                 current.feelsLikeTemperature, current has :uvIndex ? current.uvIndex : null,
                 current.relativeHumidity];
-            chosen = WeatherPolicy.choose(values, outside, enabled, priority);
-            if (chosen != null) {
-                adaptiveIcon = chosen;
-                var suffix = chosen == WeatherSettings.FEELS ? "°" : (chosen == WeatherSettings.HUMIDITY ? "%" : "");
-                adaptiveText = label(values[chosen], suffix);
-            }
+            if (!stale) { chosen = WeatherPolicy.choose(values, outside, enabled, priority); }
         }
+        needsRainForecast = rain == null;
+        rainText = label(rain, "%");
         outsideText = label(outside, "°");
-        if (chosen == null) { fallback(); }
-        revision++;
+        adaptiveIcon = chosen == null ? normal : chosen;
+        var value = adaptiveIcon == WATCH_TEMP ? watchTemperature()
+            : (values == null ? null : values[adaptiveIcon]);
+        var suffix = adaptiveIcon == WATCH_TEMP || adaptiveIcon == WeatherSettings.FEELS
+            ? "°" : (adaptiveIcon == WeatherSettings.HUMIDITY ? "%" : "");
+        adaptiveText = label(value, suffix);
     }
+
+    function setForecastRain(value) { forecastRain = label(value, "%"); }
 
     const LEFT = 15;
     const INSET = 10;
@@ -300,11 +313,26 @@ class WeatherStrip {
         return room - extra;
     }
 
-    function draw(dc, now) {
-        if (checkedAt == null || now < checkedAt || now - checkedAt >= 300) {
-            refresh(now);
+    function update(now) {
+        var interval = stale ? 60 : 5 * 60;
+        if (checkedAt == null || now < checkedAt || now - checkedAt >= interval ||
+            (freshUntil != null && now > freshUntil)) {
+            var current = Toybox has :Weather && Weather has :getCurrentConditions
+                ? Weather.getCurrentConditions() : null;
+            refresh(now, current);
             checkedAt = now;
         }
-        return drawFields(dc, outsideText, rainText, adaptiveIcon, adaptiveText);
+    }
+
+    function draw(dc, now) {
+        var rain = needsRainForecast && forecastRain != null ? forecastRain : rainText;
+        var room = drawFields(dc, outsideText, rain, adaptiveIcon, adaptiveText);
+        if (stale && !outsideText.equals("--")) {
+            // Dotted underline marks cached or undated outside conditions.
+            for (var x = LEFT; x < LEFT + INSET + readingWidth(dc, outsideText); x += 3) {
+                dc.drawPoint(x, WeatherField.TOP + WeatherField.ICON_HEIGHT + 1);
+            }
+        }
+        return room;
     }
 }

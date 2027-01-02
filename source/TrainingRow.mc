@@ -231,10 +231,14 @@ class TrainingRow {
     }
 
     function draw(dc, x, y, pair, focus, info, now) {
+        drawSized(dc, x, y, pair, focus, info, now, ActivityCell.WIDTH, ActivityCell.HEIGHT);
+    }
+
+    function drawSized(dc, x, y, pair, focus, info, now, width, height) {
         for (var slot = 0; slot < 2; slot++) {
             var id = pair[slot];
-            drawCell(dc, x + slot * (ActivityCell.WIDTH + 1), y, id,
-                label(id, info, now), slot == focus);
+            drawFieldSized(dc, x + slot * (width + 1), y, id,
+                label(id, info, now), slot == focus, false, width, height);
         }
     }
 
@@ -245,6 +249,11 @@ class TrainingRow {
     function drawField(dc, x, y, id, text, selected, hour) {
         var width = hour ? 35 : ActivityCell.WIDTH;
         var height = hour ? 16 : ActivityCell.HEIGHT;
+        drawFieldSized(dc, x, y, id, text, selected, hour, width, height);
+    }
+
+    function drawFieldSized(dc, x, y, id, text, selected, hour, width, height) {
+        var boldHeight = height > ActivityCell.HEIGHT ? 18 : BoldDigits.HEIGHT;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         if (selected) {
             dc.fillRectangle(x, y, width, height);
@@ -253,23 +262,26 @@ class TrainingRow {
         if (id == TrainingMetrics.EMPTY) { return; }
         if (id == TrainingMetrics.SECONDS || id == TrainingMetrics.DISTANCE) {
             if (id == TrainingMetrics.SECONDS) {
-                ActivityText.drawSeconds(dc, x, y, text, hour);
+                ActivityText.drawSecondsSized(dc, x, y, text, hour, width, height);
             } else if (hour) {
                 ActivityText.drawHourDistance(dc, x, y, text);
             } else {
-                BoldDigits.draw(dc, x + (width - BoldDigits.width(text)) / 2, y + (height - BoldDigits.HEIGHT) / 2, text);
+                BoldDigits.drawSized(dc, x + (width - BoldDigits.width(text)) / 2, y + (height - boldHeight) / 2, text, boldHeight);
             }
             return;
         }
-        var compact = hour || id == TrainingMetrics.DAYS || (text.length() > 3 && id != TrainingMetrics.WEEK);
-        var left = x + width - 1 - (compact ? BoldDigits.width(text) : ActivityText.width(text));
+        var compact = hour || id == TrainingMetrics.DAYS ||
+            (text.length() > 3 && (id != TrainingMetrics.WEEK || width < ActivityCell.WIDTH));
+        var digitWidth = compact ? 8 : ActivityText.digitWidth(text, width - 16, height);
+        var textWidth = compact ? BoldDigits.width(text) : text.length() * (digitWidth + 1) - 1;
+        var left = x + width - 1 - textWidth;
         var sourceWidth = id == TrainingMetrics.WEEK ? 6 : 11;
-        var iconWidth = sourceWidth == 6 ? 9 : ActivityCell.ICON_SIZE;
+        var iconWidth = sourceWidth == 6 ? 9 : height - 2;
         if (hour) { iconWidth = 11; }
         if (iconWidth > left - x - 2) { iconWidth = left - x - 2; }
         var iconX = x + (left - x - iconWidth) / 2;
         var glyph = TrainingMetrics.icon(id);
-        var size = hour ? 13 : ActivityCell.ICON_SIZE;
+        var size = hour ? 13 : height - 2;
         for (var row = 0; row < size; row++) {
             var pos = (row * 11 / size) * 3;
             var bits = glyph.substring(pos, pos + 3).toNumberWithBase(16);
@@ -277,7 +289,7 @@ class TrainingRow {
                 if ((bits & (1 << (col * sourceWidth / iconWidth))) != 0) { dc.drawPoint(iconX + col, y + 1 + row); }
             }
         }
-        if (compact) { BoldDigits.draw(dc, left, y + (height - BoldDigits.HEIGHT) / 2, text); }
-        else { ActivityText.draw(dc, left, y + 1, text); }
+        if (compact) { BoldDigits.drawSized(dc, left, y + (height - boldHeight) / 2, text, boldHeight); }
+        else { ActivityText.drawSized(dc, left, y + 1, text, digitWidth, height - 2, 1); }
     }
 }

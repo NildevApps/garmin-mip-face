@@ -37,9 +37,17 @@ is insufficient, the alert is off or the editor is open.
 
 ### Weather strip
 
+**Settings → Weather strip** is on by default. Turn it off for larger
+main time digits, fitness readings and data fields. The date remains visible.
+The watch skips the weather strip's current-condition and hourly forecast
+updates while it is hidden. The solar display and pressure alert retain their
+independent data sources.
+
 The strip shows outside temperature, rain probability, adaptive weather
-and the footer. **Footer → Calm weather** defaults to elevation and also
-offers pressure. **Weather → Default** selects the reading after rain.
+and a status field. **Weather → Status mode** selects adaptive relief,
+pressure or elevation. **Weather → Single relief time** controls the format,
+and **Weather → Calm weather** defaults to elevation and also offers pressure.
+**Weather → Default** selects the reading after rain.
 It starts with wind speed in km/h. Other choices are feels-like temperature,
 UV index, humidity and watch temperature.
 
@@ -56,10 +64,10 @@ Saved readings never trigger countdowns. The rain percentage uses
 Garmin's current chance of precipitation when available, otherwise the
 three-hour forecast peak. Hourly forecasts are requested at most once
 every ten minutes, when that rain fallback is needed or the adaptive
-footer detects fresh rain or wind of at least 15 km/h. For each active condition, the footer
+status field detects fresh rain or wind of at least 15 km/h. For each active condition, the field
 keeps the start time of the first two consecutive calm hours. The countdown
 uses the watch clock between forecast checks. When both conditions are
-active, the adaptive footer shows wind and rain countdowns side by side.
+active, the adaptive status field shows wind and rain countdowns side by side.
 Each missing or expired estimate displays `--`.
 If space is tight, they temporarily take the adaptive reading's space.
 The single relief time setting applies when only one estimate is shown.

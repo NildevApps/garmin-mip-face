@@ -50,9 +50,9 @@ function weatherDefaultSelection(logger) {
 }
 
 (:test)
-class ForecastCounter extends Footer {
+class ForecastCounter extends WeatherStatus {
     var calls = 0;
-    function initialize() { Footer.initialize(); }
+    function initialize() { WeatherStatus.initialize(); }
     function forecast() {
         calls++;
         return null;
@@ -61,36 +61,36 @@ class ForecastCounter extends Footer {
 
 (:test)
 function forecastOnlyWhenNeeded(logger) {
-    var key = FooterSettings.KEYS[0];
+    var key = WeatherStatusSettings.KEYS[0];
     var before = Toybox.Application.Properties.getValue(key);
     try {
         var weather = new WeatherStrip();
         weather.needsRainForecast = false;
         Toybox.Application.Properties.setValue(key, 1);
-        var footer = new ForecastCounter();
+        var status = new ForecastCounter();
         weather.windy = true;
-        footer.update(900, weather);
-        Test.assertEqual(0, footer.calls);
+        status.update(900, weather);
+        Test.assertEqual(0, status.calls);
         Toybox.Application.Properties.setValue(key, 0);
-        footer.reload();
+        status.reload();
         weather.windy = false;
-        footer.update(950, weather);
-        Test.assertEqual(0, footer.calls);
+        status.update(950, weather);
+        Test.assertEqual(0, status.calls);
         weather.raining = true;
-        footer.update(1000, weather);
-        footer.reload();
+        status.update(1000, weather);
+        status.reload();
         weather.windy = true;
-        footer.update(1599, weather);
-        Test.assertEqual(1, footer.calls);
-        footer.update(1600, weather);
-        Test.assertEqual(2, footer.calls);
+        status.update(1599, weather);
+        Test.assertEqual(1, status.calls);
+        status.update(1600, weather);
+        Test.assertEqual(2, status.calls);
         weather.raining = false;
-        footer.update(900, weather);
-        Test.assertEqual(3, footer.calls);
+        status.update(900, weather);
+        Test.assertEqual(3, status.calls);
         weather.windy = false;
         weather.needsRainForecast = true;
-        footer.update(1500, weather);
-        Test.assertEqual(4, footer.calls);
+        status.update(1500, weather);
+        Test.assertEqual(4, status.calls);
     } finally {
         Toybox.Application.Properties.setValue(key, before);
     }
@@ -178,9 +178,9 @@ class WetObservation extends ForecastFixture {
 }
 
 (:test)
-class WetFooter extends Footer {
+class WetStatus extends WeatherStatus {
     var labels;
-    function initialize() { Footer.initialize(); labels = []; }
+    function initialize() { WeatherStatus.initialize(); labels = []; }
     function forecast() {
         return [reliefHour(136000, 5, Toybox.Weather.CONDITION_RAIN, 100),
             reliefHour(139600, 5, Toybox.Weather.CONDITION_CLEAR, 0),
@@ -188,7 +188,7 @@ class WetFooter extends Footer {
     }
     function drawRelief(dc, weather, x, kind, text) {
         labels.add(text);
-        Footer.drawRelief(dc, weather, x, kind, text);
+        WeatherStatus.drawRelief(dc, weather, x, kind, text);
     }
 }
 
@@ -196,41 +196,41 @@ class WetFooter extends Footer {
 function weatherDualCountdownAndOfflineCache(logger) {
     var key = WeatherPolicy.CACHE_KEY;
     var storage = Toybox.Application.Storage.getValue(key);
-    var modeKey = FooterSettings.KEYS[0];
+    var modeKey = WeatherStatusSettings.KEYS[0];
     var mode = Toybox.Application.Properties.getValue(modeKey);
     try {
         Toybox.Application.Properties.setValue(modeKey, 0);
         var dc = Toybox.Graphics.createBufferedBitmap({:width => 176, :height => 176}).get().getDc();
         var strip = new StripFixture();
-        var footer = new WetFooter();
+        var status = new WetStatus();
         strip.refresh(100000, new WetObservation(100000));
-        footer.update(100000, strip);
-        strip.draw(dc, 100000, footer);
-        Test.assertEqual(2, footer.labels.size());
-        Test.assertEqual("10h", footer.labels[0]);
-        Test.assertEqual("11h", footer.labels[1]);
+        status.update(100000, strip);
+        strip.draw(dc, 100000, status);
+        Test.assertEqual(2, status.labels.size());
+        Test.assertEqual("10h", status.labels[0]);
+        Test.assertEqual("11h", status.labels[1]);
         Test.assertEqual(2, strip.readings.size());
 
         // Both active conditions remain visible even if one or both estimates expire.
-        footer.labels = [];
-        footer.relief(dc, 136000, strip);
-        Test.assertEqual(2, footer.labels.size());
-        Test.assertEqual("--", footer.labels[0]);
-        Test.assertEqual("1h", footer.labels[1]);
-        footer.labels = [];
-        footer.relief(dc, 139600, strip);
-        Test.assertEqual(2, footer.labels.size());
-        Test.assertEqual("--", footer.labels[0]);
-        Test.assertEqual("--", footer.labels[1]);
+        status.labels = [];
+        status.relief(dc, 136000, strip);
+        Test.assertEqual(2, status.labels.size());
+        Test.assertEqual("--", status.labels[0]);
+        Test.assertEqual("1h", status.labels[1]);
+        status.labels = [];
+        status.relief(dc, 139600, strip);
+        Test.assertEqual(2, status.labels.size());
+        Test.assertEqual("--", status.labels[0]);
+        Test.assertEqual("--", status.labels[1]);
 
         strip = new StripFixture();
         strip.refresh(107200, null);
         Test.assert(!strip.windy && !strip.raining);
-        strip.draw(dc, 107200, footer);
+        strip.draw(dc, 107200, status);
         Test.assertEqual("-12°", strip.readings[0]);
         Test.assertEqual("100%", strip.readings[1]);
         strip.refresh(186401, null);
-        strip.draw(dc, 186401, footer);
+        strip.draw(dc, 186401, status);
         Test.assertEqual("--", strip.readings[3]);
     } finally {
         if (storage == null) { Toybox.Application.Storage.deleteValue(key); }

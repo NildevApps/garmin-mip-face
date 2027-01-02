@@ -34,6 +34,9 @@ module ActivityCell {
     const HEIGHT = 22;
     const PITCH = HEIGHT + 1;
     const ICON_SIZE = HEIGHT - 2;
+    const LARGE_HEIGHT = 26;
+    // The lower right corner tapers below the steps row.
+    const LARGE_DATA_WIDTH = 41;
 }
 
 // FONT_TINY has six pixels of leading above its numerals on the Instinct.
@@ -71,9 +74,10 @@ class MipFace extends WatchUi.WatchFace {
     private var steps;
     private var training;
     private var weather;
-    private var footer;
+    private var weatherStatus;
     private var pair;
     private var secondsSlot;
+    private var showWeather;
     const HOUR_Y = 56;
 
     function initialize() {
@@ -87,15 +91,23 @@ class MipFace extends WatchUi.WatchFace {
         steps = new StepsComplication();
         training = new TrainingRow();
         weather = new WeatherStrip();
-        footer = new Footer();
+        weatherStatus = new WeatherStatus();
         pair = TrainingMetrics.loadPair();
+        showWeather = WeatherSettings.visible();
     }
 
     function reloadSettings() {
+        var visible = WeatherSettings.visible();
+        if (showWeather != visible) {
+            weather.reset();
+            weatherStatus.resetForecast();
+            secondsSlot = null;
+        }
+        showWeather = visible;
         secondClock.reload();
         battery.reload();
         weather.reload();
-        footer.reload();
+        weatherStatus.reload();
         pair = TrainingMetrics.loadPair();
     }
 
@@ -111,13 +123,15 @@ class MipFace extends WatchUi.WatchFace {
     function onPartialUpdate(dc) {
         if (secondsSlot == null) { return; }
         var hour = secondsSlot == 2;
-        var x = ACTIVITY_X + (hour ? 0 : secondsSlot * (ActivityCell.WIDTH + 1));
-        var y = hour ? HOUR_Y : ACTIVITY_Y + 2 * ActivityCell.PITCH;
+        var width = hour ? 35 : (showWeather ? ActivityCell.WIDTH : ActivityCell.LARGE_DATA_WIDTH);
+        var height = hour ? 16 : (showWeather ? ActivityCell.HEIGHT : ActivityCell.LARGE_HEIGHT);
+        var x = ACTIVITY_X + (hour ? 0 : secondsSlot * (width + 1));
+        var y = hour ? HOUR_Y : ACTIVITY_Y + 2 * (height + 1);
         var digits = (Time.now().value() % 60).format("%02d");
-        dc.setClip(x, y, hour ? 35 : ActivityCell.WIDTH, hour ? 16 : ActivityCell.HEIGHT);
+        dc.setClip(x, y, width, height);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         dc.clear();
-        ActivityText.drawSeconds(dc, x, y, digits, hour);
+        ActivityText.drawSecondsSized(dc, x, y, digits, hour, width, height);
         dc.clearClip();
     }
 
@@ -129,9 +143,9 @@ class MipFace extends WatchUi.WatchFace {
         var displayHeight = dc.getHeight();
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
         dc.clear();
-        if (focus == null) {
+        if (focus == null && showWeather) {
             weather.update(now.value());
-            footer.update(now.value(), weather);
+            weatherStatus.update(now.value(), weather);
         }
         sky.draw(dc, now.value(), clock);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
@@ -146,7 +160,9 @@ class MipFace extends WatchUi.WatchFace {
         var clockX = displayWidth * PRIMARY_CLOCK_X / DESIGN_GRID_SIZE;
         var clockY = displayHeight * PRIMARY_CLOCK_Y / DESIGN_GRID_SIZE;
         var clockWidth = displayWidth * 51 / DESIGN_GRID_SIZE;
-        var clockHeight = displayHeight * 97 / DESIGN_GRID_SIZE;
+        // The editor reserves the bottom area for metric names and controls.
+        var expanded = !showWeather && focus == null;
+        var clockHeight = displayHeight * (expanded ? 110 : 97) / DESIGN_GRID_SIZE;
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(clockX - 2, clockY - 2, clockWidth + 4, clockHeight + 4, 4);
         primaryClock.drawValues(dc, clockX, clockY, clockWidth, clockHeight, clock.hour, clock.min);
@@ -154,17 +170,19 @@ class MipFace extends WatchUi.WatchFace {
         var rightCell = ACTIVITY_X + ActivityCell.WIDTH + 1;
         var activity = (Toybox has :ActivityMonitor && ActivityMonitor has :getInfo)
             ? ActivityMonitor.getInfo() : null;
-        heartRate.draw(dc, ACTIVITY_X, ACTIVITY_Y);
-        floors.draw(dc, rightCell, ACTIVITY_Y, activity);
-        var pitch = ActivityCell.PITCH;
+        var height = expanded ? ActivityCell.LARGE_HEIGHT : ActivityCell.HEIGHT;
+        var pitch = height + 1;
+        heartRate.drawSized(dc, ACTIVITY_X, ACTIVITY_Y, height);
+        floors.drawSized(dc, rightCell, ACTIVITY_Y, activity, height);
         var stepsY = ACTIVITY_Y + pitch;
-        steps.draw(dc, ACTIVITY_X, stepsY, activity);
-        training.draw(dc, ACTIVITY_X, stepsY + pitch, metrics, focus, activity, now.value());
+        steps.drawSized(dc, ACTIVITY_X, stepsY, activity, height);
+        var fieldWidth = expanded ? ActivityCell.LARGE_DATA_WIDTH : ActivityCell.WIDTH;
+        training.drawSized(dc, ACTIVITY_X, stepsY + pitch, metrics, focus, activity, now.value(), fieldWidth, height);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
-        var delta = focus == null ? footer.alert(now.value()) : null;
+        var delta = focus == null ? weatherStatus.alert(now.value()) : null;
         if (delta != null) {
             var direction = delta > 0 ? 1 : -1;
-            footer.drawTrend(dc, ACTIVITY_X + 1, HOUR_Y + 8, direction);
+            weatherStatus.drawTrend(dc, ACTIVITY_X + 1, HOUR_Y + 8, direction);
             BoldDigits.draw(dc, ACTIVITY_X + 13, HOUR_Y + 2, (delta > 0 ? "+" : "") + delta.format("%d"));
         } else {
             training.drawField(dc, ACTIVITY_X, HOUR_Y, metrics[2],
@@ -176,8 +194,8 @@ class MipFace extends WatchUi.WatchFace {
             for (var i = 0; i < 3; i++) {
                 if (metrics[i] == TrainingMetrics.SECONDS && (i != 2 || delta == null)) { secondsSlot = i; }
             }
-            weather.draw(dc, now.value(), footer);
-            footer.drawDate(dc, clock);
+            if (showWeather) { weather.draw(dc, now.value(), weatherStatus); }
+            Footer.drawDate(dc, clock);
         }
     }
 }

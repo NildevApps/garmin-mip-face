@@ -137,6 +137,11 @@ class WeatherStrip {
 
     function initialize() { reload(); }
 
+    function reset() {
+        checkedAt = null;
+        forecastRain = null;
+    }
+
     function reload() {
         var nextPriority = WeatherSettings.priority();
         var nextNormal = WeatherSettings.normalReading();
@@ -313,10 +318,10 @@ class WeatherStrip {
         }
     }
 
-    function draw(dc, now, footer) {
+    function draw(dc, now, status) {
         var rain = needsRainForecast && forecastRain != null ? forecastRain : rainText;
         var room = availableWidth(outsideText, rain, adaptiveText);
-        var used = footer.drawStatus(dc, now, self, room);
+        var used = status.drawStatus(dc, now, self, room);
         if (used > room) {
             // Give both countdowns the adaptive slot when five readings won't fit.
             room += INSET + GAP + BoldDigits.width(adaptiveText);

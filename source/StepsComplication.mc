@@ -18,9 +18,13 @@ class StepsComplication {
     function initialize() {}
 
     function draw(dc, x, y, info) {
+        drawSized(dc, x, y, info, ActivityCell.HEIGHT);
+    }
+
+    function drawSized(dc, x, y, info, height) {
         var count = (info != null && info has :steps) ? info.steps : null;
         var goal = (info != null && info has :stepGoal) ? info.stepGoal : null;
-        drawValues(dc, x, y, count, goal);
+        drawValuesSized(dc, x, y, count, goal, height);
     }
 
     function countText(count) {
@@ -29,12 +33,19 @@ class StepsComplication {
     }
 
     function drawValues(dc, x, y, count, goal) {
-        GoalBadge.drawSized(dc, x + BADGE_X, y + 1, GoalBadge.fillHeight(count, goal), FOOTPRINTS, ActivityCell.ICON_SIZE);
+        drawValuesSized(dc, x, y, count, goal, ActivityCell.HEIGHT);
+    }
+
+    function drawValuesSized(dc, x, y, count, goal, height) {
+        var size = height - 2;
+        GoalBadge.drawSized(dc, x + BADGE_X, y + 1, GoalBadge.fillHeight(count, goal), FOOTPRINTS, size);
         var label = countText(count);
-        var left = x + ActivityCell.ROW_WIDTH - RIGHT_INSET - ActivityText.width(label);
         // Keep a two-pixel gutter even for a six-digit day.
-        var minLeft = x + BADGE_X + ActivityCell.ICON_SIZE + 2;
+        var minLeft = x + BADGE_X + size + 2;
+        var right = x + ActivityCell.ROW_WIDTH - RIGHT_INSET;
+        var digitWidth = ActivityText.digitWidth(label, right - minLeft, height);
+        var left = right - (label.length() * (digitWidth + 1) - 1);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        ActivityText.draw(dc, left < minLeft ? minLeft : left, y + 1, label);
+        ActivityText.drawSized(dc, left < minLeft ? minLeft : left, y + 1, label, digitWidth, height - 2, 1);
     }
 }

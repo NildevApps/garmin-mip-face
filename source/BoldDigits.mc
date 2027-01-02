@@ -17,11 +17,29 @@ module BoldDigits {
     }
 
     function draw(dc, x, top, label) {
+        drawSized(dc, x, top, label, HEIGHT);
+    }
+
+    function drawSized(dc, x, top, label, height) {
         for (var i = 0; i < label.length(); i++) {
             var c = label.substring(i, i + 1);
             var index = SYMBOLS.find(c);
-            drawDigit(dc, x, top, index == null ? DASH : index);
+            if (height == HEIGHT) {
+                drawDigit(dc, x, top, index == null ? DASH : index);
+            } else {
+                drawDigitSized(dc, x, top, index == null ? DASH : index, height);
+            }
             x += advance(c);
+        }
+    }
+
+    function drawDigitSized(dc, x, top, digit, height) {
+        for (var col = 0; col < WIDTH; col++) {
+            var pos = 3 * (digit * WIDTH + col);
+            var bits = COLUMNS.substring(pos, pos + 3).toNumberWithBase(16);
+            for (var row = 0; row < height; row++) {
+                if ((bits & (1 << (row * HEIGHT / height))) != 0) { dc.drawPoint(x + col, top + row); }
+            }
         }
     }
 

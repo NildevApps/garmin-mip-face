@@ -31,6 +31,7 @@ class PressureData {
     const STORAGE_KEY = "seaLevelPressureHistory";
     private var samples;
     private var checkedAt;
+    private var elevationCheckedAt;
     var pressure;
     var trend;
     var delta;
@@ -77,6 +78,11 @@ class PressureData {
             }
             samples = recent;
         }
+    }
+
+    function updateElevation(now) {
+        if (elevationCheckedAt != null && now >= elevationCheckedAt && now - elevationCheckedAt < 300) { return; }
+        elevationCheckedAt = now;
         elevation = null;
         if (Toybox has :SensorHistory && SensorHistory has :getElevationHistory) {
             var history = SensorHistory.getElevationHistory({:period => new Time.Duration(1800), :order => SensorHistory.ORDER_NEWEST_FIRST});

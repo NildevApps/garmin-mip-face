@@ -23,14 +23,25 @@ module ActivityText {
 
     function width(label) { return label.length() * 9 - 1; }
 
+    function digitWidth(label, available, height) {
+        if (height <= ActivityCell.HEIGHT) { return 8; }
+        var fitted = (available + 1) / label.length() - 1;
+        return fitted > 11 ? 11 : (fitted < 8 ? 8 : fitted);
+    }
+
     function draw(dc, x, top, label) {
         drawSized(dc, x, top, label, 8, ActivityCell.HEIGHT - 2, 1);
     }
 
     function drawSeconds(dc, x, y, label, hour) {
+        drawSecondsSized(dc, x, y, label, hour, hour ? 35 : ActivityCell.WIDTH,
+            hour ? 16 : ActivityCell.HEIGHT);
+    }
+
+    function drawSecondsSized(dc, x, y, label, hour, width, height) {
         var w = hour ? 12 : 16;
-        var h = hour ? 16 : ActivityCell.HEIGHT - 2;
-        drawSized(dc, x + ((hour ? 35 : ActivityCell.WIDTH) - 2 * w - 3) / 2,
+        var h = hour ? height : height - 2;
+        drawSized(dc, x + (width - 2 * w - 3) / 2,
             hour ? y : y + 1, label, w, h, 3);
     }
 

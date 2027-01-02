@@ -1,0 +1,122 @@
+import Toybox.Weather;
+import Toybox.Graphics;
+
+class WeatherStatus {
+    const TOP = WeatherField.TOP;
+    const INSET = 9;
+    const PRESSURE = "07e0810810990a508108108107e";
+    private var pressureData;
+    private var alertEnabled;
+    private var mode;
+    private var format;
+    private var fallback;
+    private var showWeather;
+    const FORECAST_INTERVAL = 10 * 60;
+    private var checkedAt;
+    private var windAt;
+    private var rainAt;
+
+    function initialize() {
+        pressureData = new PressureData();
+        reload();
+    }
+
+    function reload() {
+        showWeather = WeatherSettings.visible();
+        alertEnabled = Toybox.Application.Properties.getValue("pressureAlert");
+        mode = WeatherStatusSettings.selected(0);
+        format = WeatherStatusSettings.selected(1);
+        fallback = WeatherStatusSettings.selected(2);
+    }
+
+    function resetForecast() {
+        checkedAt = null;
+        windAt = null;
+        rainAt = null;
+    }
+
+    function forecast() {
+        return Toybox has :Weather && Weather has :getHourlyForecast
+            ? Weather.getHourlyForecast() : null;
+    }
+
+    function update(stamp, weather) {
+        if (!weather.windy) { windAt = null; }
+        if (!weather.raining) { rainAt = null; }
+        var reliefNeeded = mode == 0 && (weather.windy || weather.raining);
+        if (!reliefNeeded && !weather.needsRainForecast) { return; }
+        if (checkedAt != null && stamp >= checkedAt && stamp - checkedAt < FORECAST_INTERVAL) { return; }
+        checkedAt = stamp;
+        // Garmin supplies the entire array. Keep it local and stop each
+        // search at the first pair of consecutive calm hours.
+        var hours = forecast();
+        if (weather.needsRainForecast) { weather.setForecastRain(WeatherPolicy.rainPeak(hours, stamp)); }
+        if (reliefNeeded && weather.windy) { windAt = ReliefPolicy.estimate(hours, stamp, ReliefPolicy.WIND); }
+        if (reliefNeeded && weather.raining) { rainAt = ReliefPolicy.estimate(hours, stamp, ReliefPolicy.RAIN); }
+    }
+
+    function alert(stamp) {
+        if (!alertEnabled && !showWeather) { return null; }
+        pressureData.update(stamp);
+        if (showWeather) { pressureData.updateElevation(stamp); }
+        return pressureData.alert(alertEnabled);
+    }
+
+    function fieldWidth(text) { return INSET + BoldDigits.width(text); }
+
+    function drawRelief(dc, weather, x, kind, text) {
+        var icon = kind == ReliefPolicy.WIND ? WeatherSettings.WIND : WeatherStrip.RAIN;
+        WeatherField.drawIcon(dc, x, TOP, weather.glyph(icon), INSET - 2);
+        BoldDigits.draw(dc, x + INSET, TOP, text);
+    }
+
+    function relief(dc, stamp, weather) {
+        if (!weather.windy && !weather.raining) { return 0; }
+        if (weather.windy && weather.raining) {
+            var w = ReliefPolicy.countdown(windAt, stamp);
+            var r = ReliefPolicy.countdown(rainAt, stamp);
+            var width = fieldWidth(w) + fieldWidth(r) + 3;
+            var x = WeatherField.RIGHT - width;
+            drawRelief(dc, weather, x, ReliefPolicy.WIND, w);
+            x += fieldWidth(w);
+            drawRelief(dc, weather, x + 3, ReliefPolicy.RAIN, r);
+            return width;
+        }
+        var kind = weather.windy ? ReliefPolicy.WIND : ReliefPolicy.RAIN;
+        var stampAt = kind == ReliefPolicy.WIND ? windAt : rainAt;
+        var label = format == 1 ? ReliefPolicy.countdown(stampAt, stamp) : ReliefPolicy.clockText(stampAt, stamp);
+        drawRelief(dc, weather, WeatherField.RIGHT - fieldWidth(label), kind, label);
+        return fieldWidth(label);
+    }
+
+    function drawTrend(dc, x, y, trend) {
+        dc.drawLine(x, y + trend * 4, x + 8, y - trend * 4);
+        var endY = y - trend * 4;
+        if (trend == 0) {
+            dc.drawLine(x + 4, y - 4, x + 8, y);
+            dc.drawLine(x + 4, y + 4, x + 8, y);
+            return;
+        }
+        dc.drawLine(x + 4, endY, x + 8, endY);
+        dc.drawLine(x + 8, endY, x + 8, endY + trend * 4);
+    }
+
+    function drawStatus(dc, stamp, weather, room) {
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        if (mode == 0) {
+            var used = relief(dc, stamp, weather);
+            if (used > 0) { return used; }
+        }
+        var useElevation = mode == 2 || (mode == 0 && fallback == 1);
+        var label = useElevation ? pressureData.elevationText() : pressureData.pressureText();
+        var trend = useElevation ? null : pressureData.trend;
+        if (fieldWidth(label) + 11 > room) { trend = null; }
+        var width = fieldWidth(label) + (trend == null ? 0 : 11);
+        var x = WeatherField.RIGHT - width;
+        var icon = useElevation ? weather.glyph(WeatherStrip.ELEVATION) : PRESSURE;
+        WeatherField.drawIcon(dc, x, TOP, icon, INSET - 2);
+        BoldDigits.draw(dc, x + INSET, TOP, label);
+        if (trend != null) { drawTrend(dc, x + fieldWidth(label) + 2, TOP + 6, trend); }
+        return width;
+    }
+}

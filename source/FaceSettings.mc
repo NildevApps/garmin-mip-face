@@ -7,8 +7,9 @@ module FaceSettings {
         view.addItem(new WatchUi.MenuItem("Data fields", null, :dataRow, null));
         view.addItem(new WatchUi.ToggleMenuItem("Pressure alert", "Hour field", :pressureAlert,
             Application.Properties.getValue("pressureAlert"), null));
+        view.addItem(new WatchUi.ToggleMenuItem("Weather strip", null, :showWeather,
+            WeatherSettings.visible(), null));
         view.addItem(new WatchUi.MenuItem("Weather", null, :weather, null));
-        view.addItem(new WatchUi.MenuItem("Footer", null, :footer, null));
         view.addItem(new WatchUi.MenuItem("Second timezone", null, :secondZone, null));
         view.addItem(new WatchUi.ToggleMenuItem("Battery fill", null,
             :batteryFill, BatterySettings.enabled(), null));
@@ -30,10 +31,13 @@ class FaceSettingsDelegate extends WatchUi.Menu2InputDelegate {
         } else if (item.getId() == :pressureAlert) {
             Application.Properties.setValue("pressureAlert", (item as WatchUi.ToggleMenuItem).isEnabled());
             face.reloadSettings();
+        } else if (item.getId() == :showWeather) {
+            Application.Properties.setValue(WeatherSettings.SHOW_KEY,
+                (item as WatchUi.ToggleMenuItem).isEnabled());
+            face.reloadSettings();
+            WatchUi.requestUpdate();
         } else if (item.getId() == :weather) {
             WeatherSettings.open();
-        } else if (item.getId() == :footer) {
-            FooterSettings.open();
         } else if (item.getId() == :secondZone) {
             var zoneMenu = SecondZone.menu();
             WatchUi.pushView(zoneMenu[0], zoneMenu[1], WatchUi.SLIDE_IMMEDIATE);

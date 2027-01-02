@@ -38,6 +38,7 @@ class ActivityCanvas {
     var metrics;
     var rows;
     var white;
+    var width = ActivityCell.WIDTH;
     function initialize() {
         metrics = Graphics.createBufferedBitmap({:width => 1, :height => 1}).get();
         rows = new [ActivityCell.HEIGHT];
@@ -54,7 +55,7 @@ class ActivityCanvas {
     }
     function setColor(fg, bg) { white = fg == Graphics.COLOR_WHITE; }
     function drawPoint(x, y) {
-        Test.assert(x >= 0 && x < ActivityCell.WIDTH && y >= 0 && y < ActivityCell.HEIGHT);
+        Test.assert(x >= 0 && x < width && y >= 0 && y < rows.size());
         var mask = 1l << x;
         rows[y] = white ? rows[y] & ~mask : rows[y] | mask;
     }
@@ -183,14 +184,14 @@ function nativeTypographyBounds(logger) {
     Test.assertEqual(27, FaceText.width(dc, "100"));
     Test.assertEqual(36, FaceText.width(dc, "9999"));
     var weather = new WeatherStrip();
-    var footer = new Footer();
+    var status = new WeatherStatus();
     var room = weather.availableWidth("-99°", "100%", "100%");
-    Test.assert(room >= footer.fieldWidth("03:00+"));
-    Test.assert(room >= footer.fieldWidth("1018"));
-    Test.assert(room >= footer.fieldWidth("8848m"));
-    Test.assert(weather.availableWidth("5°", "0%", "10") >= footer.fieldWidth("1018") + 11);
-    for (var i = 0; i < footer.DAYS.size(); i++) {
-        Test.assert(FaceText.width(dc, footer.DAYS[i] + " 31/12") <= 94);
+    Test.assert(room >= status.fieldWidth("03:00+"));
+    Test.assert(room >= status.fieldWidth("1018"));
+    Test.assert(room >= status.fieldWidth("8848m"));
+    Test.assert(weather.availableWidth("5°", "0%", "10") >= status.fieldWidth("1018") + 11);
+    for (var i = 0; i < Footer.DAYS.size(); i++) {
+        Test.assert(FaceText.width(dc, Footer.DAYS[i] + " 31/12") <= 94);
     }
     return true;
 }

@@ -149,6 +149,32 @@ function secondsBounds(logger) {
 }
 
 (:test)
+function expandedTrainingBounds(logger) {
+    var row = new TrainingRow();
+    var width = ActivityCell.LARGE_DATA_WIDTH;
+    var height = ActivityCell.LARGE_HEIGHT;
+    for (var id = 0; id < TrainingMetrics.KEYS.size(); id++) {
+        var canvas = new ActivityCanvas();
+        canvas.width = width;
+        canvas.rows = new [height];
+        for (var y = 0; y < height; y++) { canvas.rows[y] = 0l; }
+        var label = id == TrainingMetrics.SECONDS ? "58" : "999";
+        if (id == TrainingMetrics.DISTANCE) { label = "99.9km"; }
+        if (id == TrainingMetrics.WEEK) { label = "9999"; }
+        row.drawFieldSized(canvas, 0, 0, id, label, false, false, width, height);
+        if (id == TrainingMetrics.SECONDS) {
+            var partial = new ActivityCanvas();
+            partial.width = width;
+            partial.rows = new [height];
+            for (var y = 0; y < height; y++) { partial.rows[y] = 0l; }
+            ActivityText.drawSecondsSized(partial, 0, 0, label, false, width, height);
+            for (var y = 0; y < height; y++) { Test.assertEqual(canvas.rows[y], partial.rows[y]); }
+        }
+    }
+    return true;
+}
+
+(:test)
 function trainingEdits(logger) {
     var key = TrainingMetrics.PROPERTY_KEY;
     var before = Application.Properties.getValue(key);

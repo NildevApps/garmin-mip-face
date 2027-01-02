@@ -8,9 +8,13 @@ class FloorsComplication {
     function initialize() {}
 
     function draw(dc, x, y, info) {
+        drawSized(dc, x, y, info, ActivityCell.HEIGHT);
+    }
+
+    function drawSized(dc, x, y, info, height) {
         var count = (info != null && info has :floorsClimbed) ? info.floorsClimbed : null;
         var goal = (info != null && info has :floorsClimbedGoal) ? info.floorsClimbedGoal : null;
-        drawValues(dc, x, y, count, goal);
+        drawValuesSized(dc, x, y, count, goal, height);
     }
 
     function countText(count) {
@@ -21,13 +25,19 @@ class FloorsComplication {
     }
 
     function drawValues(dc, x, y, count, goal) {
+        drawValuesSized(dc, x, y, count, goal, ActivityCell.HEIGHT);
+    }
+
+    function drawValuesSized(dc, x, y, count, goal, height) {
         var label = countText(count);
-        var left = x + ActivityCell.WIDTH - ActivityText.width(label);
+        var digitWidth = ActivityText.digitWidth(label, ActivityCell.WIDTH - 20, height);
+        var left = x + ActivityCell.WIDTH - (label.length() * (digitWidth + 1) - 1);
         // Center the badge in the space before the right-aligned count.
-        var size = label.length() == 3 ? 18 : ActivityCell.ICON_SIZE;
-        GoalBadge.drawSized(dc, x + (left - x - size) / 2, y + (ActivityCell.HEIGHT - size) / 2,
+        var size = label.length() == 3 ? 18 : height - 2;
+        if (size > left - x - 2) { size = left - x - 2; }
+        GoalBadge.drawSized(dc, x + (left - x - size) / 2, y + (height - size) / 2,
             GoalBadge.fillHeight(count, goal), STAIRS, size);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-        ActivityText.draw(dc, left, y + 1, label);
+        ActivityText.drawSized(dc, left, y + 1, label, digitWidth, height - 2, 1);
     }
 }

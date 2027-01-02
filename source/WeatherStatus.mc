@@ -102,7 +102,7 @@ class WeatherStatus {
     }
 
     function drawStatus(dc, stamp, weather, room) {
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(FaceTheme.foreground, Graphics.COLOR_TRANSPARENT);
         if (mode == 0) {
             var used = relief(dc, stamp, weather);
             if (used > 0) { return used; }

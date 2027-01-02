@@ -63,7 +63,7 @@ class TrainingEditor extends WatchUi.View {
         }
         dc.drawText(69, 18, Graphics.FONT_TINY, slot == 2 ? "Hour" : (slot == 0 ? "Left" : "Right"), Graphics.TEXT_JUSTIFY_CENTER);
         dc.drawText(88, 136, Graphics.FONT_TINY, name, Graphics.TEXT_JUSTIFY_CENTER);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(FaceTheme.foreground, Graphics.COLOR_TRANSPARENT);
         dc.drawText(88, 151, FaceText.FONT, action, Graphics.TEXT_JUSTIFY_CENTER);
     }
 }

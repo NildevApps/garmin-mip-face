@@ -37,7 +37,7 @@ class FloorsComplication {
         if (size > left - x - 2) { size = left - x - 2; }
         GoalBadge.drawSized(dc, x + (left - x - size) / 2, y + (height - size) / 2,
             GoalBadge.fillHeight(count, goal), STAIRS, size);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(FaceTheme.foreground, Graphics.COLOR_TRANSPARENT);
         ActivityText.drawSized(dc, left, y + 1, label, digitWidth, height - 2, 1);
     }
 }

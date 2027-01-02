@@ -82,6 +82,7 @@ class MipFace extends WatchUi.WatchFace {
 
     function initialize() {
         WatchFace.initialize();
+        FaceTheme.reload();
         sky = new SkyComplication();
         secondClock = new SecondClock();
         battery = new BatteryComplication();
@@ -97,6 +98,7 @@ class MipFace extends WatchUi.WatchFace {
     }
 
     function reloadSettings() {
+        FaceTheme.reload();
         var visible = WeatherSettings.visible();
         if (showWeather != visible) {
             weather.reset();
@@ -129,7 +131,7 @@ class MipFace extends WatchUi.WatchFace {
         var y = hour ? HOUR_Y : ACTIVITY_Y + 2 * (height + 1);
         var digits = (Time.now().value() % 60).format("%02d");
         dc.setClip(x, y, width, height);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(FaceTheme.foreground, FaceTheme.background);
         dc.clear();
         ActivityText.drawSecondsSized(dc, x, y, digits, hour, width, height);
         dc.clearClip();
@@ -141,14 +143,14 @@ class MipFace extends WatchUi.WatchFace {
         var clock = Gregorian.info(now, Time.FORMAT_SHORT);
         var displayWidth = dc.getWidth();
         var displayHeight = dc.getHeight();
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(FaceTheme.foreground, FaceTheme.background);
         dc.clear();
         if (focus == null && showWeather) {
             weather.update(now.value());
             weatherStatus.update(now.value(), weather);
         }
         sky.draw(dc, now.value(), clock);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(FaceTheme.foreground, FaceTheme.background);
         if (focus == null) { secondClock.draw(dc, now); }
         // Battery slot in the 176-unit design grid; resolve against actual
         // display dimensions rather than the physical watch case diameter.
@@ -163,7 +165,7 @@ class MipFace extends WatchUi.WatchFace {
         // The editor reserves the bottom area for metric names and controls.
         var expanded = !showWeather && focus == null;
         var clockHeight = displayHeight * (expanded ? 110 : 97) / DESIGN_GRID_SIZE;
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(FaceTheme.foreground, Graphics.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(clockX - 2, clockY - 2, clockWidth + 4, clockHeight + 4, 4);
         primaryClock.drawValues(dc, clockX, clockY, clockWidth, clockHeight, clock.hour, clock.min);
 
@@ -178,7 +180,7 @@ class MipFace extends WatchUi.WatchFace {
         steps.drawSized(dc, ACTIVITY_X, stepsY, activity, height);
         var fieldWidth = expanded ? ActivityCell.LARGE_DATA_WIDTH : ActivityCell.WIDTH;
         training.drawSized(dc, ACTIVITY_X, stepsY + pitch, metrics, focus, activity, now.value(), fieldWidth, height);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(FaceTheme.foreground, FaceTheme.background);
         var delta = focus == null ? weatherStatus.alert(now.value()) : null;
         if (delta != null) {
             var direction = delta > 0 ? 1 : -1;
@@ -187,7 +189,7 @@ class MipFace extends WatchUi.WatchFace {
         } else {
             training.drawField(dc, ACTIVITY_X, HOUR_Y, metrics[2],
                 training.label(metrics[2], activity, now.value()), focus == 2, true);
-            dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+            dc.setColor(FaceTheme.foreground, FaceTheme.background);
         }
         if (focus == null) {
             secondsSlot = null;

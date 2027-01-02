@@ -81,9 +81,9 @@ function trainingCellBounds(logger) {
         if (id == TrainingMetrics.DISTANCE) { labels = ["12.3km", "99.9mi"]; }
         for (var k = 0; k < labels.size(); k++) {
             var normal = new ActivityCanvas();
-            normal.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+            normal.setColor(FaceTheme.background, FaceTheme.foreground);
             var focused = new ActivityCanvas();
-            focused.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+            focused.setColor(FaceTheme.background, FaceTheme.foreground);
             row.drawCell(normal, 0, 0, id, labels[k], false);
             row.drawCell(focused, 0, 0, id, labels[k], true);
             var left = ActivityCell.WIDTH - 1 - ((id == TrainingMetrics.DISTANCE || id == TrainingMetrics.DAYS) ? BoldDigits.width(labels[k]) : ActivityText.width(labels[k]));
@@ -97,7 +97,7 @@ function trainingCellBounds(logger) {
                 Test.assertEqual(0l, normal.rows[y] & (1l << (ActivityCell.WIDTH - 1)));
                 Test.assertEqual(((1l << ActivityCell.WIDTH) - 1), normal.rows[y] ^ focused.rows[y]);
             }
-            Test.assert(focused.white);
+            Test.assert(focused.erase);
         }
     }
     return true;

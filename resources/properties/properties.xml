@@ -1,6 +1,8 @@
 <properties>
     <property id="secondZone" type="string">UTC</property>
     <property id="batteryFill" type="boolean">true</property>
+    <property id="darkTheme" type="boolean">false</property>
+    <property id="darkSolar" type="boolean">true</property>
     <property id="trainingRow" type="string">since,recovery</property>
     <property id="showWeather" type="boolean">true</property>
     <property id="weatherPriority" type="string">weatherWind</property>

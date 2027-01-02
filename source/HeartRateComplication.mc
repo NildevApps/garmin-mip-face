@@ -44,7 +44,7 @@ class HeartRateComplication {
     function drawValueSized(dc, x, y, bpm, height) {
         var textY = y + 1;
         y += (height - ActivityCell.HEIGHT) / 2;
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(FaceTheme.foreground, FaceTheme.background);
         // Leave two pixels between the heart and a three-digit pulse.
         dc.fillRectangle(x + 2, y + 2, 5, 2);
         dc.fillRectangle(x + 11, y + 2, 5, 2);
@@ -58,7 +58,7 @@ class HeartRateComplication {
         var right = x + ActivityCell.WIDTH - 2; // Leave space before the floors badge.
         var digitWidth = ActivityText.digitWidth(label, ActivityCell.WIDTH - 21, height);
         var textWidth = label.length() * (digitWidth + 1) - 1;
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(FaceTheme.foreground, Graphics.COLOR_TRANSPARENT);
         ActivityText.drawSized(dc, right - textWidth, textY, label, digitWidth, height - 2, 1);
     }
 }

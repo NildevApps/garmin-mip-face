@@ -1,5 +1,10 @@
 # Garmin MIP Face
 
+**Settings → Dark theme** inverts the main face, including the clock,
+battery and data fields. It is off by default.
+**Settings → Dark solar** independently controls the small solar and moon
+display. It is on by default, with the original white moon on a black sky.
+
 ### Data fields
 
 Open **Settings → Data fields** on the watch face. Use **UP/DOWN** to

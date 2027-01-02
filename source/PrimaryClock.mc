@@ -40,11 +40,11 @@ class PrimaryClock {
 
     // Draw directly into the cleared face to preserve heap for sensor data.
     function drawValues(dc, x, y, width, height, hour, minute) {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(FaceTheme.background, Graphics.COLOR_TRANSPARENT);
         drawPair(dc, x, y, width, height, 0, hour);
         drawPair(dc, x, y, width, height,
             PrimaryClockGlyphs.HEIGHT + PrimaryClockGlyphs.ROW_GAP, minute);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(FaceTheme.background, FaceTheme.foreground);
     }
 
     function drawPair(dc, x, y, width, height, row, value) {

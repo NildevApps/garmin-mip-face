@@ -254,10 +254,10 @@ class TrainingRow {
 
     function drawFieldSized(dc, x, y, id, text, selected, hour, width, height) {
         var boldHeight = height > ActivityCell.HEIGHT ? 18 : BoldDigits.HEIGHT;
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_WHITE);
+        dc.setColor(FaceTheme.foreground, FaceTheme.background);
         if (selected) {
             dc.fillRectangle(x, y, width, height);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+            dc.setColor(FaceTheme.background, FaceTheme.foreground);
         }
         if (id == TrainingMetrics.EMPTY) { return; }
         if (id == TrainingMetrics.SECONDS || id == TrainingMetrics.DISTANCE) {

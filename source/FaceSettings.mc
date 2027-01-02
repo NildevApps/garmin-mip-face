@@ -13,6 +13,10 @@ module FaceSettings {
         view.addItem(new WatchUi.MenuItem("Second timezone", null, :secondZone, null));
         view.addItem(new WatchUi.ToggleMenuItem("Battery fill", null,
             :batteryFill, BatterySettings.enabled(), null));
+        view.addItem(new WatchUi.ToggleMenuItem("Dark theme", null,
+            :darkTheme, FaceTheme.enabled(), null));
+        view.addItem(new WatchUi.ToggleMenuItem("Dark solar", "Small face",
+            :darkSolar, FaceTheme.solarEnabled(), null));
         return [view, new FaceSettingsDelegate(face)];
     }
 }
@@ -45,6 +49,16 @@ class FaceSettingsDelegate extends WatchUi.Menu2InputDelegate {
             // Native ToggleMenuItem changes state before the callback.
             var toggle = item as WatchUi.ToggleMenuItem;
             Application.Properties.setValue(BatterySettings.PROPERTY_KEY, toggle.isEnabled());
+        } else if (item.getId() == :darkTheme) {
+            Application.Properties.setValue(FaceTheme.PROPERTY_KEY,
+                (item as WatchUi.ToggleMenuItem).isEnabled());
+            face.reloadSettings();
+            WatchUi.requestUpdate();
+        } else if (item.getId() == :darkSolar) {
+            Application.Properties.setValue(FaceTheme.SOLAR_KEY,
+                (item as WatchUi.ToggleMenuItem).isEnabled());
+            face.reloadSettings();
+            WatchUi.requestUpdate();
         }
     }
 }

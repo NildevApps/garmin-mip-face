@@ -28,6 +28,7 @@ class SkyComplication {
     const MINUTE_OFFSET = COLON_OFFSET + 2;
 
     private var layer;
+    private var layerBackground;
     private var markerMinute;
     private var markerX;
     private var markerY;
@@ -47,9 +48,10 @@ class SkyComplication {
             }
             dirty = true;
         }
-        if (dirty) {
+        if (dirty || layerBackground != FaceTheme.solarBackground) {
+            layerBackground = FaceTheme.solarBackground;
             var canvas = layer.getDc();
-            canvas.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+            canvas.setColor(FaceTheme.solarForeground, FaceTheme.solarBackground);
             canvas.clear();
             drawRing(canvas);
             drawMoon(canvas, data.phase);
@@ -87,9 +89,9 @@ class SkyComplication {
             markerX = LAYER_X + CENTER_X + SolarTrack.dx(point);
             markerY = RING_Y + SolarTrack.dy(point);
         }
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.setColor(FaceTheme.solarBackground, FaceTheme.solarBackground);
         dc.fillCircle(markerX, markerY, MARKER_RADIUS + 1);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
+        dc.setColor(FaceTheme.solarForeground, FaceTheme.solarBackground);
         dc.fillCircle(markerX, markerY, MARKER_RADIUS);
     }
 

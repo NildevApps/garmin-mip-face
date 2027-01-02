@@ -37,9 +37,11 @@ function activityValues(logger) {
 class ActivityCanvas {
     var metrics;
     var rows;
-    var white;
+    var erase;
+    var backgroundColor;
     var width = ActivityCell.WIDTH;
     function initialize() {
+        backgroundColor = FaceTheme.background;
         metrics = Graphics.createBufferedBitmap({:width => 1, :height => 1}).get();
         rows = new [ActivityCell.HEIGHT];
         for (var i = 0; i < rows.size(); i++) { rows[i] = 0l; }
@@ -53,11 +55,11 @@ class ActivityCanvas {
         Test.assertEqual(1 - FaceText.LEADING, y);
         fillRectangle(x, y + FaceText.LEADING, getTextWidthInPixels(label, font), 13);
     }
-    function setColor(fg, bg) { white = fg == Graphics.COLOR_WHITE; }
+    function setColor(fg, bg) { erase = fg == backgroundColor; }
     function drawPoint(x, y) {
         Test.assert(x >= 0 && x < width && y >= 0 && y < rows.size());
         var mask = 1l << x;
-        rows[y] = white ? rows[y] & ~mask : rows[y] | mask;
+        rows[y] = erase ? rows[y] & ~mask : rows[y] | mask;
     }
     function fillRectangle(x, y, width, height) {
         for (var i = 0; i < height; i++) {
@@ -83,7 +85,7 @@ function stairsInversion(logger) {
             var changed = (y >= 11 - fill && y < 11) ? 0x7fel : 0l;
             Test.assertEqual(changed, canvas.rows[y] ^ empty.rows[y]);
         }
-        Test.assert(!canvas.white);
+        Test.assert(!canvas.erase);
     }
     return true;
 }
@@ -121,7 +123,7 @@ class StepsCanvas {
             Test.assert(x >= 7 && x + width <= 7 + ActivityCell.ICON_SIZE);
             badge.fillRectangle(x - 7, y - 1, width, height);
         } else {
-            Test.assert(!badge.white && x >= 7 + ActivityCell.ICON_SIZE + 2);
+            Test.assert(!badge.erase && x >= 7 + ActivityCell.ICON_SIZE + 2);
             Test.assert(y >= 1 && y + height <= ActivityCell.HEIGHT);
             if (x + width - 1 > right) { right = x + width - 1; }
             Test.assert(right < ActivityCell.ROW_WIDTH);

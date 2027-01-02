@@ -23,7 +23,7 @@ class PrimaryClockCanvas {
         return (pixels[y][x / BITS_PER_WORD] & (1 << (x % BITS_PER_WORD))) != 0;
     }
 
-    function setColor(fg, bg) { Test.assertEqual(Graphics.COLOR_WHITE, fg); }
+    function setColor(fg, bg) { Test.assertEqual(FaceTheme.background, fg); }
     function drawLine(x, y, endX, endY) {
         Test.assertEqual(y, endY);
         Test.assert(x >= 0 && endX >= x && endX < width && y >= 0 && y < height);

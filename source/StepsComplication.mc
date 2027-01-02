@@ -45,7 +45,7 @@ class StepsComplication {
         var right = x + ActivityCell.ROW_WIDTH - RIGHT_INSET;
         var digitWidth = ActivityText.digitWidth(label, right - minLeft, height);
         var left = right - (label.length() * (digitWidth + 1) - 1);
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(FaceTheme.foreground, Graphics.COLOR_TRANSPARENT);
         ActivityText.drawSized(dc, left < minLeft ? minLeft : left, y + 1, label, digitWidth, height - 2, 1);
     }
 }
